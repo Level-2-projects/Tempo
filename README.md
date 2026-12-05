@@ -32,7 +32,7 @@ This repository currently contains the project documentation and design artifact
 ## Team
 - John Youssef
 - Hussien Antar
-- Andelaziz Kholif
+- Abdelaziz Kholif
 
 ## Project Structure
 
