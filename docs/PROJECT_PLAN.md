@@ -1,34 +1,33 @@
 # FlowGuard - Project Development Plan
 
-## Phase 1: Requirements Analysis
-- Define the project problem.
-- Identify target users.
-- Define functional requirements.
-- Define non-functional requirements.
+## Phase 1: Requirements Analysis (Completed)
+- Define the project problem and target users.
+- Define functional and non-functional requirements (`REQUIREMENTS.md`).
+- Synchronize `EPIC-01` – `EPIC-04` and `US-01` – `US-12` with GitHub Issues.
 
-## Phase 2: System Design
-- Create Use Case Diagram.
-- Create Class Diagram.
-- Create Activity Diagram.
-- Create State Diagram.
-- Design UI/UX screens using Figma.
+## Phase 2: System Design (Documentation Complete — Figma Prototype Pending)
+- [x] Use Case Diagram (`DESIGN_DIAGRAMS.md`)
+- [x] Class Diagram (`DESIGN_DIAGRAMS.md`)
+- [x] Database ERD for SQLite (`DESIGN_DIAGRAMS.md`)
+- [x] Activity Diagrams for CPM/Bottlenecks & Delay Simulation (`DESIGN_DIAGRAMS.md`)
+- [x] State Diagram for Task Lifecycle (`DESIGN_DIAGRAMS.md`)
+- [x] UI/UX Specification & Wireframes (`UI_UX.md`, `WIREFRAMES.md`)
+- [ ] Build interactive Figma frames and add share URL to `FIGMA_LINK.md` & `WIREFRAMES.md`
 
 ## Phase 3: Development
-- Implement project management.
-- Implement task management.
-- Implement task dependencies.
-- Implement CPM algorithm.
-- Implement delay simulation.
-- Develop the dashboard.
+- Set up Flask app structure, `requirements.txt`, and SQLite database schema.
+- Implement user authentication and project/task CRUD (`EPIC-01`).
+- Implement dependency validation (cycle detection) and DAG visualization (`EPIC-02`).
+- Implement CPM engine, bottleneck detector, and delay simulator (`EPIC-03`).
+- Implement reassignment recommendations and project status reports (`EPIC-04`).
+- Build responsive Dark Navy & Electric Blue frontend screens.
 
 ## Phase 4: Testing
-- Test task creation and assignment.
-- Test dependency validation.
-- Test CPM calculations.
-- Test delay simulation.
-- Fix identified issues.
+- Write `pytest` unit and integration tests covering `TC-01` – `TC-20` (`TESTING.md`).
+- Perform manual UI and workflow testing across all screens.
+- Fix identified issues and document test results.
 
 ## Phase 5: Delivery
-- Finalize documentation.
-- Review the system.
-- Prepare project demonstration.
+- Finalize documentation and close completed GitHub Issues.
+- Review code quality and repository structure.
+- Prepare final college project demonstration.

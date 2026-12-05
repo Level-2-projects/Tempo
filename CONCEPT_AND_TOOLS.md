@@ -1,35 +1,36 @@
 # FlowGuard – Concept and Tools
 
-## 1. Project concept
-FlowGuard is a lightweight project planning and schedule-risk analysis system for small teams.
+## 1. Project Concept
+FlowGuard is a lightweight project planning, schedule-risk analysis, and workload monitoring system for small teams.
 
 ## 2. Problem
-Teams can lose time because tasks are not clearly organized, dependencies are overlooked, and the impact of a delayed task is not immediately visible. A delay in one important task may affect several following tasks and the final delivery date.
+Teams often lose time because tasks are not clearly organized, dependencies are overlooked, team members become overloaded, and the impact of a delayed task is not immediately visible. A delay in one critical task may cascade through dependent tasks and push back the final delivery date.
 
 ## 3. Solution
 FlowGuard lets a team:
-- Create a project and break it into tasks.
-- Assign tasks and estimate their durations.
-- Define dependencies between tasks.
+- Authenticate and organize projects broken down into tasks with durations, priorities, and assignees.
+- Define dependencies between tasks with automatic cycle detection and visualize the workflow as a graph.
 - Calculate the Critical Path using the Critical Path Method (CPM).
-- Simulate a possible delay and compare the expected project finish before and after the delay.
-- Review a basic, advisory recovery suggestion.
+- Detect workload bottlenecks when team members exceed configured workload limits.
+- Simulate a hypothetical delay and compare the expected project finish before and after the delay.
+- Review advisory task-reassignment recommendations and generate a consolidated project status report.
 
-## 4. Target audience
-- University student teams working on course projects.
+## 4. Target Audience
+- University student teams working on course or graduation projects.
 - Small teams coordinating short-term projects.
-- Team leaders who need a simple view of task dependencies and schedule risks.
+- Team leaders who need a clear view of task dependencies, workload bottlenecks, and schedule risks.
 
-## 5. Core technical idea
+## 5. Core Technical Idea
 The project represents tasks and dependencies as a Directed Acyclic Graph (DAG). CPM is used to calculate:
-- ES: Earliest Start
-- EF: Earliest Finish
-- LS: Latest Start
-- LF: Latest Finish
-- Slack/Float: allowable delay without delaying the project
-Tasks with zero total slack are considered critical.
+- **ES:** Earliest Start
+- **EF:** Earliest Finish
+- **LS:** Latest Start
+- **LF:** Latest Finish
+- **Slack / Float:** Allowable delay (`LS - ES` or `LF - EF`) without delaying the project
 
-A delay simulation temporarily changes a task duration, recalculates the schedule, and compares the new finish time with the original plan. The original project plan remains unchanged.
+Tasks with zero total slack (`Slack == 0`) are considered **critical**.
+
+A delay simulation temporarily adjusts a task's duration, recalculates the CPM schedule, and compares the simulated completion time with the original baseline. The saved project plan remains unchanged.
 
 ## 6. Proposed Tech Stack
 
@@ -37,26 +38,27 @@ A delay simulation temporarily changes a task duration, recalculates the schedul
 |---|---|---|
 | Frontend | HTML5 | Page structure |
 | Styling | CSS3 | Layout and visual design |
-| Client-side behavior | JavaScript | Interactions and simple dynamic updates |
-| Backend | Python | Application logic |
-| Web framework | Flask | Routes and server-side handling |
-| Database | SQLite | Store projects, tasks, users, and dependencies |
-| Algorithm | CPM + DAG traversal | Schedule and critical-path calculation |
+| Client-side behavior | JavaScript | Interactions, dependency graph rendering, and dynamic updates |
+| Backend | Python | Application and scheduling logic |
+| Web framework | Flask | Routes, session handling, and server-side rendering / APIs |
+| Database | SQLite | Store users, projects, tasks, and dependencies |
+| Algorithm | CPM + DAG traversal | Cycle detection, schedule calculation, and bottleneck analysis |
 | Design | Figma | Wireframes and UI mockups |
+| Testing | pytest | Unit and integration testing |
 | Version control | Git + GitHub | Source control, issues, and collaboration |
 
-**Note:** This is the proposed stack for the planned MVP. Update this document if the team chooses different technologies or has already implemented a different stack.
+**Note:** This is the proposed stack for the planned MVP. Update this document if the team adopts different technologies during implementation.
 
-## 7. Development tools
-- Visual Studio Code: code editing.
-- Git: version control.
-- GitHub: repository hosting, issues, and collaboration.
-- Figma: interface design and prototyping.
-- Mermaid: diagrams embedded in Markdown documentation.
+## 7. Development Tools
+- **Visual Studio Code:** Code editing.
+- **Git & GitHub:** Version control, issue tracking, and collaboration.
+- **Figma:** Interface design and interactive prototyping.
+- **Mermaid:** Diagrams embedded directly in Markdown documentation.
 
-## 8. MVP deliverables
-1. Project and task CRUD.
-2. Dependency management with cycle validation.
+## 8. MVP Deliverables
+1. User login and project/task CRUD with priority and validation.
+2. Dependency management with cycle validation and DAG visualization.
 3. CPM schedule calculation and critical-path display.
-4. Delay simulation and before/after comparison.
-5. Basic dashboard for project progress and schedule status.
+4. Workload bottleneck detection based on team member limits.
+5. Delay simulation with before/after finish comparison.
+6. Advisory task-reassignment recommendations and project status reports.

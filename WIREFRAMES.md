@@ -3,102 +3,85 @@
 ## Figma
 **Figma file:** `ADD_YOUR_FIGMA_FILE_URL_HERE`
 
-Replace the placeholder above with the actual Figma share link after creating the design. Set the link permission to **Anyone with the link – can view** if your instructor needs to open it.
+Replace the placeholder above (and in [FIGMA_LINK.md](docs/ui-ux/FIGMA_LINK.md)) with the actual Figma share link after creating the design. Set link permission to **Anyone with the link – can view** so the instructor and team can open it.
 
-## Design direction
-- Desktop-first web dashboard.
-- Clear, simple layout suitable for a university project demo.
-- Neutral background with one primary accent color.
-- Consistent status colors: To Do, In Progress, Blocked, Completed.
-- Prioritize readability of task dependencies and critical-path information.
+## Design Direction
+- **Layout:** Desktop-first SaaS web dashboard with persistent left sidebar navigation.
+- **Theme:** Dark Navy primary background (`#0F172A`), Slate cards (`#1E293B`), Electric Blue primary accent (`#3B82F6`).
+- **Status Badges:** `To Do` (Slate), `In Progress` (Amber), `Blocked` (Orange/Red), `Completed` (Emerald), `Critical` (Coral Red).
+- **Focus:** Clarity of dependencies, CPM metrics, workload bottlenecks, and before/after delay comparison.
 
-## Screens to create in Figma
+## Screens to Create in Figma
 
-### 1. Login (optional for MVP)
-- FlowGuard logo/name.
-- Email and password fields.
-- Sign in button.
+1. **Login (`US-01`):** FlowGuard branding, email/password inputs, validation message, Sign In button.
+2. **Dashboard (`US-02`, `US-09`):** Project selector, KPI cards (Total Tasks, Completed, Critical Tasks, Bottlenecks), progress bar, workload alerts, and critical tasks summary.
+3. **Tasks Management & Task Details (`US-03` – `US-06`):** Filterable task table (Title, Assignee, Duration, Priority, Status, Dependencies), Add/Edit/Delete actions, and dependency selector with cycle warning.
+4. **Schedule Analysis (`US-07`, `US-08`):** Visual Dependency Graph (DAG) + CPM table (`ES`, `EF`, `LS`, `LF`, `Slack`) with critical path highlighted.
+5. **Delay Simulator & Recommendations (`US-10`, `US-11`):** Task selector, delay input, Run Simulation button, Original vs. Simulated Finish comparison, and Accept/Reject reassignment suggestions.
+6. **Project Reports (`US-12`):** Printable/exportable summary of completion time, critical path, bottlenecks, and assignments (with empty-project state).
 
-### 2. Dashboard
-- Header with project name and user menu.
-- Summary cards: Total Tasks, Completed, In Progress, Delayed/Critical.
-- Project progress bar.
-- Upcoming and blocked tasks list.
-- Button to open task board.
-
-### 3. Project Tasks
-- Task table or board.
-- Columns: Task, Assignee, Duration, Status, Dependencies.
-- Add Task button.
-- Filters by status and assignee.
-
-### 4. Task Details
-- Task title and description.
-- Duration and assignee.
-- Status selector.
-- Predecessor/dependency list.
-- Save and Cancel actions.
-
-### 5. Schedule Analysis
-- Task timeline or dependency graph.
-- Highlight critical-path tasks.
-- Show duration and slack/float.
-- Recalculate Schedule button.
-
-### 6. Delay Simulator
-- Select a task.
-- Enter hypothetical delay duration.
-- Run Simulation button.
-- Comparison cards: Original Finish vs Simulated Finish.
-- Clear impact message and advisory recovery suggestion.
-
-## Low-fidelity layout sketches
+## Low-Fidelity Layout Sketches
 
 ### Dashboard
 ```text
-+---------------------------------------------------------------+
-| FlowGuard                         Project ▼        Profile    |
-+---------------------------------------------------------------+
-| Project Overview                                              |
-| +-------------+ +-------------+ +-------------+ +-----------+|
-| | Total Tasks | | Completed   | | In Progress | | Critical  ||
-| |     12      | |      5      | |      4      | |     3     ||
-| +-------------+ +-------------+ +-------------+ +-----------+|
-|                                                               |
-| Project Progress   [############........]  45%                 |
-|                                                               |
-| Recent Tasks                         Schedule Alerts          |
-| - Design database                    - API task is blocked    |
-| - Build dashboard                    - Review critical path   |
-| - Test CPM calculation                                         |
-+---------------------------------------------------------------+
-| Dashboard | Tasks | Schedule Analysis | Delay Simulator       |
-+---------------------------------------------------------------+
++-----------------------------------------------------------------------+
+| FlowGuard                         [ Project: Capstone v ]   [ User ]  |
++---------------+-------------------------------------------------------+
+| > Dashboard   | Project Overview                      [+ New Project] |
+|   Projects    | +-----------+ +-----------+ +-----------+ +---------+ |
+|   Tasks       | | Total: 12 | | Done: 5   | | Critical:3| | Alerts:1| |
+|   Schedule    | +-----------+ +-----------+ +-----------+ +---------+ |
+|   Simulator   |                                                       |
+|   Reports     | Progress  [##############............]  42%           |
+|               |                                                       |
+|               | Critical Path Tasks      | Workload Bottlenecks       |
+|               | - T1: DB Schema (3d)     | ! Hussien: 14d / 10d limit |
+|               | - T3: CPM Engine (5d)    |   -> Suggest reassignment  |
+|               | - T6: UI Integration(4d) |                            |
++---------------+-------------------------------------------------------+
 ```
 
-### Delay Simulator
+### Schedule Analysis (Dependency Graph & CPM)
 ```text
-+---------------------------------------------------------------+
-| FlowGuard / Delay Simulator                                   |
-+---------------------------------------------------------------+
-| Select Task: [Database Design             ▼]                  |
-| Delay Duration (days): [  3  ]                                |
-|                                                               |
-|                     [ Run Simulation ]                        |
-|                                                               |
-| +---------------------------+ +-----------------------------+ |
-| | Original Project Finish   | | Simulated Project Finish     | |
-| | Day 18                    | | Day 21                       | |
-| +---------------------------+ +-----------------------------+ |
-|                                                               |
-| Impact: The simulated delay moves the finish by 3 days.       |
-| Suggested action: Review critical tasks and available capacity.|
-+---------------------------------------------------------------+
++-----------------------------------------------------------------------+
+| FlowGuard / Schedule Analysis                    Estimated Finish: 12d|
++---------------+-------------------------------------------------------+
+|   Dashboard   | Dependency Graph (DAG)         [ * Critical Path ]    |
+|   Projects    |   [T1: DB (3d)]* ---> [T3: CPM (5d)]* ---> [T6: UI]*  |
+|   Tasks       |         \                                             |
+| > Schedule    |          +----------> [T2: Auth (2d)]                 |
+|   Simulator   |                                                       |
+|   Reports     | CPM Schedule Table                                    |
+|               | Task      | Dur | ES | EF | LS | LF | Slack | Crit?   |
+|               | T1: DB    |  3  |  0 |  3 |  0 |  3 |   0   | YES     |
+|               | T2: Auth  |  2  |  3 |  5 |  6 |  8 |   3   | NO      |
+|               | T3: CPM   |  5  |  3 |  8 |  3 |  8 |   0   | YES     |
++---------------+-------------------------------------------------------+
 ```
 
-## Prototype checklist
-- [ ] Create the six screens above (login is optional).
-- [ ] Link Dashboard → Tasks → Task Details.
-- [ ] Link Dashboard → Schedule Analysis → Delay Simulator.
-- [ ] Add realistic sample task names and statuses.
-- [ ] Paste the public view link into this document.
+### Delay Simulator & Reassignment Recommendations
+```text
++-----------------------------------------------------------------------+
+| FlowGuard / Delay Simulator                                           |
++---------------+-------------------------------------------------------+
+|   Dashboard   | Select Task: [ T3: CPM Engine      v ]                |
+|   Tasks       | Delay Duration (days): [  3  ]     [ Run Simulation ] |
+|   Schedule    |                                                       |
+| > Simulator   | +-------------------------+ +-----------------------+ |
+|   Reports     | | Original Project Finish | | Simulated Finish      | |
+|               | | Day 12                  | | Day 15 (+3 days)      | |
+|               | +-------------------------+ +-----------------------+ |
+|               |                                                       |
+|               | Reassignment Recommendation (Advisory)                |
+|               | Move "T4: Testing" from Hussien (14d) -> Abdelaziz(5d)|
+|               | Expected benefit: Removes overload & saves 2 days.    |
+|               |                         [ Accept ]   [ Reject ]       |
++---------------+-------------------------------------------------------+
+```
+
+## Prototype Checklist
+- [ ] Create all six screens using the Dark Navy & Electric Blue palette.
+- [ ] Link Login → Dashboard → Tasks → Task Details.
+- [ ] Link Dashboard → Schedule Analysis → Delay Simulator → Project Reports.
+- [ ] Add realistic sample tasks, CPM timings, and a workload bottleneck state.
+- [ ] Paste the public Figma view link into this document and [FIGMA_LINK.md](docs/ui-ux/FIGMA_LINK.md).
