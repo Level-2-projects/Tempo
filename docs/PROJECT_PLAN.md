@@ -12,7 +12,8 @@
 - [x] Activity Diagrams for CPM/Bottlenecks & Delay Simulation (`DESIGN_DIAGRAMS.md`)
 - [x] State Diagram for Task Lifecycle (`DESIGN_DIAGRAMS.md`)
 - [x] UI/UX Specification & Wireframes (`UI_UX.md`, `WIREFRAMES.md`)
-- [ ] Build interactive Figma frames and add share URL to `FIGMA_LINK.md` & `WIREFRAMES.md`
+- [x] Create Figma Design System & 6 App Screens (`FIGMA_LINK.md`)
+- [ ] Wire interactive click-through Prototype noodles in Figma and set sharing to Anyone with link
 
 ## Phase 3: Development
 - Set up Flask app structure, `requirements.txt`, and SQLite database schema.

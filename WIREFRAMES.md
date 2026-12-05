@@ -1,9 +1,9 @@
 # FlowGuard – UI/UX Wireframes
 
 ## Figma
-**Figma file:** `ADD_YOUR_FIGMA_FILE_URL_HERE`
+**Figma file:** [FlowGuard – UI/UX Prototype on Figma](https://www.figma.com/design/jp3iMouZWuAqwpzmYL84kM)
 
-Replace the placeholder above (and in [FIGMA_LINK.md](docs/ui-ux/FIGMA_LINK.md)) with the actual Figma share link after creating the design. Set link permission to **Anyone with the link – can view** so the instructor and team can open it.
+Set link permission to **Anyone with the link – can view** in Figma so the instructor and team can open it.
 
 ## Design Direction
 - **Layout:** Desktop-first SaaS web dashboard with persistent left sidebar navigation.
@@ -80,8 +80,7 @@ Replace the placeholder above (and in [FIGMA_LINK.md](docs/ui-ux/FIGMA_LINK.md))
 ```
 
 ## Prototype Checklist
-- [ ] Create all six screens using the Dark Navy & Electric Blue palette.
-- [ ] Link Login → Dashboard → Tasks → Task Details.
-- [ ] Link Dashboard → Schedule Analysis → Delay Simulator → Project Reports.
-- [ ] Add realistic sample tasks, CPM timings, and a workload bottleneck state.
-- [ ] Paste the public Figma view link into this document and [FIGMA_LINK.md](docs/ui-ux/FIGMA_LINK.md).
+- [x] Create all six screens using the Dark Navy & Electric Blue palette.
+- [ ] Link interactive prototype flows (`Login -> Dashboard -> Tasks` and `Dashboard -> Schedule -> Simulator -> Reports`) in Figma Prototype mode.
+- [x] Add realistic sample tasks, CPM timings, and a workload bottleneck state.
+- [x] Paste the Figma design link into this document and [FIGMA_LINK.md](docs/ui-ux/FIGMA_LINK.md).

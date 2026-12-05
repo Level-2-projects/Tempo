@@ -3,9 +3,9 @@
 ## Figma Design
 The UI/UX prototype for FlowGuard will be created using Figma, following the specification in [UI_UX.md](UI_UX.md) and [WIREFRAMES.md](../../WIREFRAMES.md).
 
-**Figma Link:** `ADD_YOUR_FIGMA_FILE_URL_HERE`
+**Figma Link:** [FlowGuard – UI/UX Prototype on Figma](https://www.figma.com/design/jp3iMouZWuAqwpzmYL84kM)
 
-> Set the Figma sharing permission to **Anyone with the link – can view** before submitting or linking for review.
+> Set the Figma sharing permission to **Anyone with the link – can view** in Figma if your instructor or teammates need external view access.
 
 ## Planned Frames
 1. Login (`US-01`)
