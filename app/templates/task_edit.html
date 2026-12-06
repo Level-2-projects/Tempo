@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import task_fields %}
+{% block title %}Edit task - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ task.title }}</h1>
+  <p class="muted">{{ 'Change anything about this task.' if is_manager else 'Report how this task is going.' }}</p></div>
+<form method="post" class="card" style="max-width:720px">
+  {% if is_manager %}{{ task_fields(task, members, priorities, statuses) }}
+  {% else %}
+  <div class="row">
+    <div><label for="status">Status</label><select id="status" name="status">{% for s in statuses %}<option {% if task.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    <div><label for="progress">Progress (%)</label><input id="progress" name="progress" type="number" min="0" max="100" value="{{ task.progress }}"></div>
+    <div><label for="actual_duration">Revised days</label><input id="actual_duration" name="actual_duration" type="number" min="1" value="{{ task.actual_duration or '' }}"></div>
+  </div>
+  <p class="hint">If this task will take longer than {{ task.duration }} day(s), enter the new total in "Revised days" so the forecast updates.</p>
+  {% endif %}
+  <button class="btn" type="submit">Save changes</button>
+  <a class="btn ghost" href="{{ url_for('views.tasks', pid=project.id) }}">Cancel</a>
+</form>
+{% endblock %}

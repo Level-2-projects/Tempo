@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} - Tempo{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ project.name }}</h1><p class="muted">{{ project.description }}</p></div>
+{% if a.empty %}
+<div class="empty">This project has no tasks yet.
+  {% if project.my_role == 'manager' %}<a href="{{ url_for('views.tasks', pid=project.id) }}">Add the first task</a> to see the forecast.{% endif %}</div>
+{% else %}
+<section class="banner {{ a.warning.level }}" aria-label="Forecast">
+  <div><h2>{{ a.warning.title }}</h2><p class="muted" style="margin:0">{{ a.warning.detail }}</p></div>
+  <dl class="facts">
+    <dt>Original plan</dt><dd>{{ a.planned_finish|d }}</dd>
+    <dt>Forecast</dt><dd>{{ a.forecast_finish|d }}</dd>
+    <dt>Deadline</dt><dd>{{ project.deadline|d if project.deadline else 'Not set' }}</dd>
+    <dt>Likely range</dt><dd>day {{ a.mc.p50 }} to {{ a.mc.p90 }}</dd>
+  </dl>
+</section>
+<div class="stats">
+  <div class="stat"><b>{{ a.tasks|selectattr('status','equalto','Completed')|list|length }} / {{ a.tasks|length }}</b><span>Tasks completed</span></div>
+  <div class="stat"><b>{{ a.critical_path|length }}</b><span>Critical tasks</span></div>
+  <div class="stat"><b>{{ a.near_critical|length }}</b><span>Near-critical (slack 1 to 2 days)</span></div>
+  <div class="stat"><b>{{ a.bottlenecks|length }}</b><span>Overloaded members</span></div>
+</div>
+<div class="card"><h2>Overall progress: {{ a.progress }}%</h2><div class="bar"><i style="width:{{ a.progress }}%"></i></div></div>
+<div class="grid2">
+  <section class="card"><h2>Critical path</h2>
+    <p class="muted small">A delay on any of these moves the finish date.</p>
+    <ul class="crit-list">{% for t in a.critical_path %}
+      <li><span>{{ t.title }}</span><span class="muted">{{ t.start_date.strftime('%d %b') }} to {{ t.finish_date.strftime('%d %b') }} · {{ t.effective }}d</span></li>
+    {% endfor %}</ul></section>
+  <section class="card"><h2>Workload</h2>
+    {% for m in a.members %}{% set load = a.loads.get(m.user_id, 0) %}
+    <div><strong>{{ m.name }}</strong> <span class="muted">{{ load|round(1) }}d remaining of {{ m.workload_limit }}d limit</span>
+      <div class="bar"><i class="{{ 'over' if load > m.workload_limit }}" style="width:{{ [100, load / m.workload_limit * 100]|min }}%"></i></div></div>
+    {% endfor %}
+    {% if a.bottlenecks %}<p class="small"><a href="{{ url_for('views.simulator', pid=project.id) }}">See suggested reassignments</a></p>{% endif %}
+  </section>
+</div>
+<section class="card" style="margin-top:18px"><h2>Tasks most likely to cause trouble</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Task</th><th>Assignee</th><th class="num">Slack</th><th>Status</th><th class="num">Risk</th></tr></thead>
+    <tbody>{% for t in a.top_risks %}
+      <tr class="{{ 'crit' if t.critical else 'near' if t.near }}"><td>{{ t.title }}</td><td>{{ t.assignee_name or 'Unassigned' }}</td>
+        <td class="num">{{ t.slack }}d</td><td>{{ t.status }}</td>
+        <td class="num"><span class="badge r-{{ t.risk_level }}">{{ t.risk_level }} {{ t.risk }}</span></td></tr>
+    {% endfor %}</tbody></table></div></section>
+{% endif %}
+{% endblock %}

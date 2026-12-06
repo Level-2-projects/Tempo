@@ -1,4 +1,4 @@
-# FlowGuard - Project Development Plan
+# Tempo - Project Development Plan
 
 ## Phase 1: Requirements Analysis (Completed)
 - Define the project problem and target users.
@@ -15,13 +15,13 @@
 - [x] Create Figma Design System & 6 App Screens (`FIGMA_LINK.md`)
 - [ ] Wire interactive click-through Prototype noodles in Figma and set sharing to Anyone with link
 
-## Phase 3: Development
+## Phase 3: Development (EPIC-01 to EPIC-05 first version implemented)
 - Set up Flask app structure, `requirements.txt`, and SQLite database schema.
 - Implement user authentication and project/task CRUD (`EPIC-01`).
 - Implement dependency validation (cycle detection) and DAG visualization (`EPIC-02`).
 - Implement CPM engine, bottleneck detector, and delay simulator (`EPIC-03`).
 - Implement reassignment recommendations and project status reports (`EPIC-04`).
-- Build responsive Dark Navy & Electric Blue frontend screens.
+- Build the dark teal frontend screens (English / Arabic).
 
 ## Phase 4: Testing
 - Write `pytest` unit and integration tests covering `TC-01` – `TC-20` (`TESTING.md`).
@@ -32,3 +32,8 @@
 - Finalize documentation and close completed GitHub Issues.
 - Review code quality and repository structure.
 - Prepare final college project demonstration.
+
+## Next steps
+- Review the code as a team and split it into pull requests (see [GIT_WORKFLOW.md](GIT_WORKFLOW.md)).
+- Replace the placeholder secret key, add skills tags for reassignment, and polish the Figma prototype so it matches the built UI.
+- Record test results and prepare the demo with `python seed.py`.

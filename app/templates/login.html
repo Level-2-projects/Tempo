@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Sign in - Tempo{% endblock %}
+{% block content %}
+<h1>Tempo</h1>
+<p class="muted">See which delay will hurt your deadline before it happens.</p>
+<form method="post" class="card auth-card">
+  <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required autofocus></div>
+  <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+  <button class="btn" type="submit">Sign in</button>
+</form>
+<p class="muted small">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Report - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Status report: {{ project.name }}</h1>
+  <p class="muted">Generated {{ a.start.today().strftime('%a %d %b %Y') }}. Use your browser's print dialog to save as PDF.</p>
+  <p class="noprint"><button class="btn" onclick="window.print()">Print or save as PDF</button>
+    <a class="btn ghost" href="{{ url_for('views.report_csv', pid=project.id) }}">Download CSV</a></p></div>
+{% if a.empty %}
+<div class="empty">This project has no tasks yet, so there is nothing to report. Add tasks to get a schedule.</div>
+{% else %}
+<section class="banner {{ a.warning.level }}"><div><h2>{{ a.warning.title }}</h2><p class="muted" style="margin:0">{{ a.warning.detail }}</p></div>
+  <dl class="facts"><dt>Original plan</dt><dd>{{ a.planned_finish|d }}</dd><dt>Forecast finish</dt><dd>{{ a.forecast_finish|d }}</dd>
+    <dt>Deadline</dt><dd>{{ project.deadline|d if project.deadline else 'Not set' }}</dd><dt>Progress</dt><dd>{{ a.progress }}%</dd></dl></section>
+<section class="card"><h2>Critical path</h2>
+  <ol>{% for t in a.critical_path %}<li>{{ t.title }}: {{ t.start_date.strftime('%d %b') }} to {{ t.finish_date.strftime('%d %b') }} ({{ t.effective }} days){% if t.assignee_name %}, {{ t.assignee_name }}{% endif %}</li>{% endfor %}</ol></section>
+<section class="card"><h2>Workload bottlenecks</h2>
+  {% if a.bottlenecks %}<ul>{% for b in a.bottlenecks %}<li>{{ b.name }} has {{ b.load }} days of remaining work against a limit of {{ b.limit }} ({{ b.excess }} over).</li>{% endfor %}</ul>
+  {% else %}<p>No one is over their workload limit.</p>{% endif %}</section>
+<section class="card"><h2>Assignments and dates</h2><div class="tbl-wrap"><table>
+  <thead><tr><th>Task</th><th>Assignee</th><th>Status</th><th class="num">Days</th><th>Start</th><th>Finish</th><th class="num">Slack</th><th class="num">Risk</th></tr></thead>
+  <tbody>{% for t in a.tasks %}<tr class="{{ 'crit' if t.critical }}"><td>{{ t.title }}</td><td>{{ t.assignee_name or 'Unassigned' }}</td><td>{{ t.status }}</td>
+    <td class="num">{{ t.effective }}</td><td>{{ t.start_date.strftime('%d %b') }}</td><td>{{ t.finish_date.strftime('%d %b') }}</td><td class="num">{{ t.slack }}</td><td class="num">{{ t.risk }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endif %}
+{% endblock %}

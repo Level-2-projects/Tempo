@@ -1,6 +1,6 @@
-# FlowGuard – Software Design Diagrams
+# Tempo – Software Design Diagrams
 
-The diagrams below describe the MVP architecture and behavioral flows for **FlowGuard**, synchronized with `REQUIREMENTS.md` (`EPIC-01` – `EPIC-04`). They use standard Mermaid syntax so GitHub renders them natively.
+The diagrams below describe the MVP architecture and behavioral flows for **Tempo**, synchronized with `REQUIREMENTS.md` (`EPIC-01` – `EPIC-05`). They use standard Mermaid syntax so GitHub renders them natively.
 
 ## 1. Use Case Diagram
 
@@ -9,7 +9,7 @@ flowchart LR
     PM["Project Manager"]
     TM["Team Member"]
 
-    subgraph FG["FlowGuard System"]
+    subgraph FG["Tempo System"]
       UC1(("Log In"))
       UC2(("Create Project"))
       UC3(("Manage Tasks - Add/Edit/Delete"))
@@ -22,6 +22,11 @@ flowchart LR
       UC10(("Recommend Task Reassignment"))
       UC11(("Generate Project Report"))
       UC12(("Update Task Status"))
+      UC13(("View Gantt Timeline and Success Chance"))
+      UC14(("Move Tasks on Kanban Board"))
+      UC15(("Manage Team and Workload Limits"))
+      UC16(("Export CSV / Print Report"))
+      UC17(("Switch Language EN / AR"))
     end
 
     PM --> UC1
@@ -35,13 +40,21 @@ flowchart LR
     PM --> UC9
     PM --> UC10
     PM --> UC11
+    PM --> UC13
+    PM --> UC15
+    PM --> UC16
 
     TM --> UC1
     TM --> UC6
     TM --> UC12
+    TM --> UC14
+    TM --> UC17
+    PM --> UC14
 ```
 
 ## 2. Class Diagram
+
+Entities mirror the SQLite tables; the analysis classes are the pure-Python services in `app/services/` (no Flask inside).
 
 ```mermaid
 classDiagram
@@ -50,9 +63,6 @@ classDiagram
       +string name
       +string email
       +string password_hash
-      +string role
-      +int workload_limit
-      +authenticate(password) bool
     }
 
     class Project {
@@ -60,10 +70,16 @@ classDiagram
       +string name
       +string description
       +date start_date
+      +date deadline
+      +string weekend
       +int owner_id
-      +create()
-      +update()
-      +get_progress() float
+    }
+
+    class Member {
+      +int project_id
+      +int user_id
+      +string role
+      +int workload_limit
     }
 
     class Task {
@@ -71,100 +87,95 @@ classDiagram
       +string title
       +string description
       +int duration
+      +int optimistic
+      +int pessimistic
       +string priority
       +string status
-      +int project_id
+      +int progress
+      +int actual_duration
       +int assignee_id
-      +int es
-      +int ef
-      +int ls
-      +int lf
-      +int slack
-      +bool is_critical
-      +update_details()
-      +update_status(new_status)
     }
 
     class Dependency {
       +int id
-      +int project_id
       +int predecessor_id
       +int successor_id
-      +creates_cycle() bool
     }
 
-    class ScheduleAnalysis {
-      +int project_id
-      +int total_duration
-      +list~Task~ critical_path
-      +calculate_cpm()
-      +get_dependency_graph()
+    class CPM {
+      <<service>>
+      +compute(tasks, deps) schedule
+      +has_cycle(deps) bool
+      +near_threshold int
     }
 
-    class BottleneckDetector {
-      +int project_id
-      +detect_overloaded_members() list
-      +calculate_member_load(user_id) int
+    class Workdays {
+      <<service>>
+      +to_date(start, day_index, weekend) date
     }
 
-    class DelaySimulation {
-      +int id
-      +int task_id
-      +int delay_duration
-      +int original_finish
-      +int simulated_finish
-      +int impact_days
-      +simulate()
+    class Bottleneck {
+      <<service>>
+      +member_loads(tasks) dict
+      +remaining_work(task) float
     }
 
-    class ReassignmentRecommendation {
-      +int task_id
-      +int from_user_id
-      +int to_user_id
-      +string reason
-      +recommend(project_id) list
-      +apply()
+    class Simulation {
+      <<service>>
+      +simulate(task_id, extra_days) result
     }
 
-    class ProjectReport {
-      +int project_id
-      +int estimated_completion
-      +list critical_path
-      +list bottlenecks
-      +list assignments
-      +generate()
+    class MonteCarlo {
+      <<service>>
+      +run(tasks, deps, runs=1000) P50_P80_P90_chance
+    }
+
+    class Risk {
+      <<service>>
+      +score(task) int
+      +early_warning(plan, forecast) banner
+    }
+
+    class Reassign {
+      <<service>>
+      +recommend(tasks, limits, slack, names) list
     }
 
     User "1" --> "0..*" Project : owns
+    Project "1" --> "1..*" Member : has
+    User "1" --> "0..*" Member : joins as
     Project "1" --> "0..*" Task : contains
     User "0..1" --> "0..*" Task : assigned to
     Task "1" --> "0..*" Dependency : predecessor / successor
-    Project "1" --> "1" ScheduleAnalysis : analyzed by
-    Project "1" --> "1" BottleneckDetector : checked by
-    Task "1" --> "0..*" DelaySimulation : tested in
-    Project "1" --> "0..*" ReassignmentRecommendation : suggests
-    Project "1" --> "0..*" ProjectReport : exports
+    Project ..> CPM : analyzed by
+    CPM ..> Workdays : real dates
+    Project ..> Bottleneck : checked by
+    Project ..> Simulation : what-if
+    Project ..> MonteCarlo : success chance
+    Task ..> Risk : scored by
+    Bottleneck ..> Reassign : feeds
 ```
 
 ## 3. Database Entity-Relationship Diagram (SQLite)
 
+Matches `app/schema.sql`. Delay simulations are never stored (they run in memory).
+
 ```mermaid
 erDiagram
     USERS ||--o{ PROJECTS : "owns"
+    USERS ||--o{ MEMBERS : "joins"
+    PROJECTS ||--o{ MEMBERS : "has"
     USERS ||--o{ TASKS : "assigned_to"
     PROJECTS ||--o{ TASKS : "has"
     PROJECTS ||--o{ DEPENDENCIES : "contains"
     TASKS ||--o{ DEPENDENCIES : "predecessor"
     TASKS ||--o{ DEPENDENCIES : "successor"
-    TASKS ||--o{ DELAY_SIMULATIONS : "simulated_for"
 
     USERS {
         INTEGER id PK
         TEXT name
         TEXT email UK
         TEXT password_hash
-        TEXT role
-        INTEGER workload_limit
     }
 
     PROJECTS {
@@ -172,8 +183,17 @@ erDiagram
         TEXT name
         TEXT description
         TEXT start_date
+        TEXT deadline
+        TEXT weekend
         INTEGER owner_id FK
         TEXT created_at
+    }
+
+    MEMBERS {
+        INTEGER project_id PK, FK
+        INTEGER user_id PK, FK
+        TEXT role
+        INTEGER workload_limit
     }
 
     TASKS {
@@ -183,8 +203,12 @@ erDiagram
         TEXT title
         TEXT description
         INTEGER duration
+        INTEGER optimistic
+        INTEGER pessimistic
         TEXT priority
         TEXT status
+        INTEGER progress
+        INTEGER actual_duration
     }
 
     DEPENDENCIES {
@@ -193,15 +217,46 @@ erDiagram
         INTEGER predecessor_id FK
         INTEGER successor_id FK
     }
+```
 
-    DELAY_SIMULATIONS {
-        INTEGER id PK
-        INTEGER task_id FK
-        INTEGER delay_duration
-        INTEGER original_finish
-        INTEGER simulated_finish
-        TEXT created_at
-    }
+## 3b. Architecture Diagram
+
+```mermaid
+flowchart LR
+    Browser["Browser<br/>HTML5 + CSS3 + JavaScript<br/>charts.js, board.js, motion.js"]
+    subgraph Flask["Flask app (app/)"]
+      Routes["auth.py + views.py<br/>routes / controllers"]
+      I18N["i18n.py<br/>EN / AR translation"]
+      Services["services/<br/>cpm, workdays, bottleneck, simulation,<br/>montecarlo, risk, reassign"]
+      DB["db.py"]
+    end
+    SQLite[("SQLite<br/>instance/*.sqlite")]
+    Browser -- "HTTP form / fetch" --> Routes
+    Routes --> Services
+    Routes --> DB
+    DB --> SQLite
+    Routes -- "Jinja HTML" --> I18N --> Browser
+```
+
+## 3c. Sequence Diagram - Drag a Card on the Board
+
+```mermaid
+sequenceDiagram
+    actor U as Team Member
+    participant B as board.js
+    participant V as views.py (/tasks/id/move)
+    participant D as SQLite
+    U->>B: Drag card to "In Progress"
+    B->>V: POST new status
+    V->>V: Check login, membership, own-task permission
+    alt allowed
+      V->>D: UPDATE tasks SET status
+      V-->>B: 200 OK
+      B-->>U: Card stays in new column
+    else not allowed
+      V-->>B: 403 / 404
+      B-->>U: Card returns to old column
+    end
 ```
 
 ## 4. Activity Diagram – CPM Schedule & Bottleneck Analysis
@@ -270,4 +325,6 @@ stateDiagram-v2
 - Dependencies connect tasks within the same project and are validated using cycle detection (DFS / Kahn's algorithm) before saving.
 - Independent tasks (no dependencies) are supported in CPM; project duration equals the longest task duration.
 - Delay simulations execute in memory and never overwrite the saved baseline plan.
+- Workload limits belong to the project membership (`members`), so one person can have different limits per project.
+- The forecast uses each task's revised duration when set; the plan uses expected durations only. The difference is the slip.
 - Reassignment recommendations require explicit Project Manager confirmation before updating `assignee_id`.

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, task_fields %}
+{% block title %}Tasks - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Tasks and dependencies</h1>
+  <p class="muted">Add what needs doing, say what has to finish first, and Tempo works out the rest.</p></div>
+
+{% if project.my_role == 'manager' %}
+<details class="panel card" {% if a.all_tasks|length == 0 %}open{% endif %}>
+  <summary>Add a task</summary>
+  <div><form method="post" action="{{ url_for('views.task_add', pid=project.id) }}">
+    {{ task_fields(none, a.members, priorities, statuses) }}
+    <button class="btn" type="submit">Add task</button></form></div>
+</details>
+{% endif %}
+
+<section class="card">
+  <h2>All tasks</h2>
+  {% if a.all_tasks %}
+  <div class="row noprint">
+    <div><label for="f-status">Show status</label><select id="f-status"><option value="">All</option>{% for s in statuses %}<option>{{ s }}</option>{% endfor %}</select></div>
+    <div><label for="f-text">Search title or assignee</label><input id="f-text" type="search"></div>
+  </div>
+  <div class="tbl-wrap"><table id="task-table">
+    <thead><tr><th>Task</th><th>Assignee</th><th class="num">Days</th><th>Priority</th><th>Status</th><th class="num">Done</th>
+      <th class="num">Slack</th><th>Waits for</th><th class="num">Risk</th><th></th></tr></thead>
+    <tbody>{% for t in a.all_tasks %}
+      <tr data-status="{{ t.status }}" data-text="{{ (t.title ~ ' ' ~ (t.assignee_name or ''))|lower }}"
+          class="{{ 'cancelled' if t.status == 'Cancelled' else 'crit' if t.critical else 'near' if t.near }}">
+        <td>{{ t.title }}{% if t.critical %} <span class="badge b-critical">Critical</span>{% elif t.near %} <span class="badge b-near">Near-critical</span>{% endif %}</td>
+        <td>{{ t.assignee_name or 'Unassigned' }}</td>
+        <td class="num">{{ t.duration }}{% if t.actual_duration and t.actual_duration != t.duration %} <span class="badge b-near" title="Revised duration">now {{ t.actual_duration }}</span>{% endif %}</td>
+        <td>{{ t.priority }}</td><td>{{ status_badge(t.status) }}</td><td class="num">{{ t.progress }}%</td>
+        <td class="num">{% if t.slack is defined %}{{ t.slack }}d{% else %}-{% endif %}</td>
+        <td class="small">{% for d in a.dep_rows if d.successor_id == t.id %}{{ d.pred_title }}{% if not loop.last %}, {% endif %}{% else %}<span class="muted">Nothing</span>{% endfor %}</td>
+        <td class="num">{% if t.risk is defined %}<span class="badge r-{{ t.risk_level }}">{{ t.risk }}</span>{% else %}-{% endif %}</td>
+        <td style="white-space:nowrap">
+          {% if project.my_role == 'manager' or t.assignee_id == g.user.id %}<a class="btn ghost sm" href="{{ url_for('views.task_edit', tid=t.id) }}">{{ 'Edit' if project.my_role == 'manager' else 'Update progress' }}</a>{% endif %}
+          {% if project.my_role == 'manager' %}
+          <form class="inline" method="post" action="{{ url_for('views.task_delete', tid=t.id) }}" onsubmit="return confirm('Delete this task and its dependency links?')"><button class="btn danger sm" type="submit">Delete</button></form>
+          {% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}
+  <div class="empty">No tasks yet. {% if project.my_role == 'manager' %}Use "Add a task" above to start.{% endif %}</div>
+  {% endif %}
+</section>
+
+{% if a.all_tasks|length >= 2 %}
+<section class="card">
+  <h2>Dependencies</h2>
+  {% if a.dep_rows %}<ul class="crit-list" style="margin-bottom:14px">{% for d in a.dep_rows %}
+    <li><span>{{ d.succ_title }} <span class="muted">waits for</span> {{ d.pred_title }}</span>
+      {% if project.my_role == 'manager' %}<form class="inline" method="post" action="{{ url_for('views.dependency_delete', did=d.id) }}"><button class="btn ghost sm" type="submit">Remove</button></form>{% endif %}</li>
+  {% endfor %}</ul>{% else %}<p class="muted">No dependencies yet, so every task could start on day 1.</p>{% endif %}
+  {% if project.my_role == 'manager' %}
+  <form method="post" action="{{ url_for('views.dependency_add', pid=project.id) }}" class="row" style="align-items:end">
+    <div><label for="successor_id">This task</label><select id="successor_id" name="successor_id">{% for t in a.all_tasks if t.status != 'Cancelled' %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}</select></div>
+    <div><label for="predecessor_id">can only start after</label><select id="predecessor_id" name="predecessor_id">{% for t in a.all_tasks if t.status != 'Cancelled' %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}</select></div>
+    <div><button class="btn" type="submit">Add dependency</button></div>
+  </form>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const s = document.getElementById("f-status"), q = document.getElementById("f-text");
+  if (!s) return;
+  const rows = document.querySelectorAll("#task-table tbody tr");
+  const apply = () => rows.forEach((r) => {
+    r.hidden = (s.value && r.dataset.status !== s.value) || (q.value && !r.dataset.text.includes(q.value.toLowerCase()));
+  });
+  s.addEventListener("change", apply); q.addEventListener("input", apply);
+})();
+</script>
+{% endblock %}

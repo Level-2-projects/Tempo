@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}My tasks - Tempo{% endblock %}
+{% macro card(t, kind) %}
+<article class="mt {{ kind }}">
+  <div class="mt-main">
+    <h3>{{ t.title }}{% if t.critical and kind != 'done' %} <span class="badge b-critical" title="A delay here moves the deadline">Critical</span>{% endif %}</h3>
+    <p class="muted small"><a href="{{ url_for('views.dashboard', pid=t.project_id) }}">{{ t.project_name }}</a> &middot; {{ t.start_date|d }} &rarr; {{ t.finish_date|d }}</p>
+    <div class="mt-prog"><div class="bar"><i style="width:{{ t.progress }}%"></i></div><span class="num small">{{ t.progress }}%</span></div>
+  </div>
+  {% if kind != 'done' %}
+  <form class="mt-actions" method="post" action="{{ url_for('views.task_quick', tid=t.id) }}">
+    {% if t.status in ('To Do', 'Blocked') %}<button class="btn ghost sm" name="action" value="start">Start now</button>{% endif %}
+    {% if t.progress < 75 %}<button class="btn ghost sm" name="action" value="progress">+25% progress</button>{% endif %}
+    <button class="btn sm" name="action" value="done">Mark done</button>
+  </form>
+  {% endif %}
+</article>
+{% endmacro %}
+{% block content %}
+<div class="page-head"><h1>My tasks</h1>
+  <p class="muted">Everything assigned to you across all projects, in the order it needs attention.</p>
+  <p class="muted small">{{ today|d }}</p></div>
+<div class="stats">
+  <div class="stat"><b>{{ groups.overdue|length }}</b><span>Overdue</span></div>
+  <div class="stat"><b>{{ groups.today|length }}</b><span>Due today</span></div>
+  <div class="stat"><b>{{ groups.week|length }}</b><span>This week</span></div>
+  <div class="stat"><b>{{ groups.done|length }}</b><span>Completed</span></div>
+</div>
+{% if total == 0 %}
+<section class="card empty"><p>Nothing assigned to you yet. When a manager gives you tasks they show up here.</p></section>
+{% endif %}
+{% for key, label in [('overdue','Overdue'),('today','Due today'),('week','This week'),('later','Later'),('done','Completed')] %}
+{% if groups[key] %}
+<div class="sec-h {{ key }}"><h2>{{ label }}</h2><span class="cnt">{{ groups[key]|length }}</span></div>
+{% for t in groups[key] %}{{ card(t, key) }}{% endfor %}
+{% endif %}
+{% endfor %}
+{% endblock %}

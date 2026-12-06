@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Team - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Team</h1>
+  <p class="muted">The workload limit is how many days of remaining work a person can carry at once on this project.</p></div>
+<section class="card"><div class="tbl-wrap"><table>
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th class="num">Remaining work</th><th>Workload limit (days)</th></tr></thead>
+  <tbody>{% for m in a.members %}<tr>
+    <td>{{ m.name }}</td><td>{{ m.email }}</td><td>{{ 'Manager' if m.role == 'manager' else 'Team member' }}</td>
+    <td class="num">{{ (a.loads.get(m.user_id, 0) if a.loads is defined else 0)|round(1) }}d</td>
+    <td>{% if project.my_role == 'manager' %}
+      <form class="inline" method="post" action="{{ url_for('views.team_limit', pid=project.id, uid=m.user_id) }}" style="display:flex;gap:8px;max-width:190px">
+        <input name="workload_limit" type="number" min="1" value="{{ m.workload_limit }}" aria-label="Workload limit for {{ m.name }}"><button class="btn ghost sm" type="submit">Save</button></form>
+      {% else %}{{ m.workload_limit }}{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>
+{% if project.my_role == 'manager' %}
+<section class="card" style="max-width:620px"><h2>Add a teammate</h2>
+  <form method="post" action="{{ url_for('views.team_add', pid=project.id) }}" class="row" style="align-items:end">
+    <div><label for="email">Their account email</label><input id="email" name="email" type="email" required></div>
+    <div><label for="workload_limit">Limit (days)</label><input id="workload_limit" name="workload_limit" type="number" min="1" value="10"></div>
+    <div><button class="btn" type="submit">Add to project</button></div>
+  </form><p class="hint">They need to register first, then you can add them here.</p></section>
+{% endif %}
+{% endblock %}

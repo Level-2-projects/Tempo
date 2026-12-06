@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Schedule - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Schedule</h1>
+  <p class="muted">Red tasks decide the finish date. Amber tasks are one small delay away from joining them.</p></div>
+{% if a.empty %}
+<div class="empty">Add tasks first. The schedule appears as soon as there is something to plan.</div>
+{% else %}
+<div class="stats">
+  <div class="stat"><b>{{ a.forecast }} days</b><span>Forecast duration</span></div>
+  <div class="stat"><b>{{ a.forecast_finish|d }}</b><span>Forecast finish</span></div>
+  <div class="stat"><b>{{ a.critical_path|length }}</b><span>Critical tasks</span></div>
+</div>
+<section class="card"><h2>Timeline</h2>
+  <div class="chart" id="gantt"></div>
+  <div class="legend"><span><i style="background:var(--red)"></i>Critical</span><span><i style="background:var(--amber)"></i>Near-critical</span>
+    <span><i style="background:var(--blue)"></i>Has room to slide</span><span><i style="border:1px dashed var(--muted)"></i>Slack: how far it can slide</span>
+    <span><i style="background:#fff"></i>Progress</span><span><i style="border-top:2px dashed var(--green);height:0"></i>Deadline</span></div></section>
+<section class="card"><h2>Dependency graph</h2>
+  <div class="chart" id="dag"></div></section>
+<section class="card"><h2>Critical path method table</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Task</th><th class="num">Days</th><th class="num">ES</th><th class="num">EF</th><th class="num">LS</th><th class="num">LF</th><th class="num">Slack</th><th>Start</th><th>Finish</th><th></th></tr></thead>
+    <tbody>{% for t in a.tasks %}
+      <tr class="{{ 'crit' if t.critical else 'near' if t.near }}"><td>{{ t.title }}</td><td class="num">{{ t.effective }}</td>
+        <td class="num">{{ t.es }}</td><td class="num">{{ t.ef }}</td><td class="num">{{ t.ls }}</td><td class="num">{{ t.lf }}</td><td class="num">{{ t.slack }}</td>
+        <td>{{ t.start_date.strftime('%a %d %b') }}</td><td>{{ t.finish_date.strftime('%a %d %b') }}</td>
+        <td>{% if t.critical %}<span class="badge b-critical">Critical</span>{% elif t.near %}<span class="badge b-near">Near-critical</span>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  <p class="hint">ES/EF: earliest start/finish. LS/LF: latest start/finish without delaying the project. Slack = LS - ES.</p></section>
+<script type="application/json" id="chart-data">{{ a.chart|tojson }}</script>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='charts.js') }}"></script>{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}What-if and risk - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>What-if and risk</h1>
+  <p class="muted">Test delays without touching your plan, see your odds of finishing on time, and balance the workload.</p></div>
+{% if a.empty %}
+<div class="empty">Add tasks first. There is nothing to simulate yet.</div>
+{% else %}
+<section class="card"><h2>What if a task slips?</h2>
+  <form method="post">
+    {% for i in range(3) %}
+    <div class="row">
+      <div><label for="task-{{ i }}">Task</label><select id="task-{{ i }}" name="task_id"><option value="">{{ 'Choose a task' if i == 0 else 'Another task (optional)' }}</option>
+        {% for t in a.tasks %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}</select></div>
+      <div><label for="delay-{{ i }}">Extra days</label><input id="delay-{{ i }}" name="delay" type="number" min="0" placeholder="0"></div>
+    </div>{% endfor %}
+    <button class="btn" type="submit">Run what-if</button>
+  </form>
+  {% if result %}
+  <div class="compare">
+    <div><span class="muted small">Current forecast</span><b>Day {{ result.original_finish }}</b><span class="small">{{ a.forecast_finish|d }}</span></div>
+    <div class="after"><span class="muted small">With the delay</span><b>Day {{ result.simulated_finish }}{% if result.impact_days > 0 %} (+{{ result.impact_days }}){% endif %}</b><span class="small">{{ result.simulated_finish_date|d }}</span></div>
+  </div>
+  <p>
+    {% if result.absorbed %}<strong>The delay is absorbed.</strong> It fits inside the slack, so the finish date doesn't move.
+    {% elif result.impact_days > 0 %}<strong>The project finishes {{ result.impact_days }} working day(s) later.</strong>
+    {% else %}No delay was applied, so nothing changes.{% endif %}
+    {% if result.newly_critical %} These tasks become critical: {{ result.newly_critical|join(', ') }}.{% endif %}
+    {% if result.late_vs_deadline is not none and result.late_vs_deadline > 0 %} That is {{ result.late_vs_deadline }} working day(s) past your deadline.{% endif %}
+  </p><p class="hint">Your saved plan has not changed.</p>
+  {% endif %}
+</section>
+
+<section class="card"><h2>Chance of finishing on time</h2>
+  {% if a.deadline_day is not none %}<p><strong style="font-size:24px">{{ (a.mc.on_time_chance * 100)|round|int }}%</strong>
+    <span class="muted">of {{ a.mc.runs }} simulated runs finished by {{ project.deadline|d }}.</span></p>
+  {% else %}<p class="muted">Set a deadline on the project to see your on-time chance. The spread below still shows how uncertain the finish is.</p>{% endif %}
+  <div class="pcts">
+    <div><b>Day {{ a.mc.p50 }}</b>Even odds (P50)</div><div><b>Day {{ a.mc.p80 }}</b>Safe bet (P80)</div>
+    <div><b>Day {{ a.mc.p90 }}</b>Very safe (P90)</div><div><b>Day {{ a.forecast }}</b>Plan with no surprises</div></div>
+  <div class="hist" role="img" aria-label="Spread of simulated finish days">{% for b in a.mc.histogram %}<i class="{{ 'late' if b.late }}" style="height:{{ b.height }}%" title="Day {{ b.lo }}{% if b.hi != b.lo %} to {{ b.hi }}{% endif %}: {{ b.count }} runs"></i>{% endfor %}</div>
+  <div class="hist-axis"><span>Day {{ a.mc.min }}</span><span>{% if a.deadline_day is not none %}Red bars finish after the deadline{% endif %}</span><span>Day {{ a.mc.max }}</span></div>
+  <h3 style="margin-top:18px">Tasks that most often decide the finish</h3>
+  <p class="muted small">Share of simulated runs where the task sat on the longest chain. Watch these first.</p>
+  <ul class="crit-list">{% for t, ci in a.criticality %}<li><span>{{ t.title }}</span><span class="muted">{{ (ci * 100)|round|int }}% of runs</span></li>{% endfor %}</ul>
+</section>
+
+<section class="card"><h2>Rebalance the workload</h2>
+  {% if a.recs %}
+    {% for r in a.recs %}
+    <div class="rec"><strong>Move "{{ r.task_title }}" from {{ r.from_name }} to {{ r.to_name }}</strong>
+      <p class="muted small" style="margin:4px 0 10px">{{ r.reason }}</p>
+      {% if project.my_role == 'manager' %}
+      <form method="post" action="{{ url_for('views.reassign_apply', pid=project.id) }}" class="inline">
+        <input type="hidden" name="task_id" value="{{ r.task_id }}"><input type="hidden" name="to_id" value="{{ r.to_id }}">
+        <button class="btn sm" name="action" value="accept">Accept</button>
+        <button class="btn ghost sm" name="action" value="reject">Dismiss</button></form>{% endif %}
+    </div>{% endfor %}
+  {% elif a.bottlenecks %}<p>{{ a.bottlenecks|map(attribute='name')|join(', ') }} {{ 'is' if a.bottlenecks|length == 1 else 'are' }} over the limit, but no one else has room to take work. Consider raising a limit or cutting scope.</p>
+  {% else %}<p>No one is over their workload limit, so there is nothing to rebalance.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

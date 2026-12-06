@@ -1,19 +1,21 @@
-# FlowGuard - UI/UX Design Specification
+# Tempo - UI/UX Design Specification
 
 ## 1. Design Overview
-FlowGuard uses a modern SaaS dashboard interface designed to make project scheduling, dependency tracking, workload bottleneck detection, and delay-risk analysis immediately understandable.
+Tempo uses a modern SaaS dashboard interface designed to make project scheduling, dependency tracking, workload bottleneck detection, and delay-risk analysis immediately understandable.
 
 ## 2. Visual Identity
-- **Primary Background:** Dark Navy (`#0F172A`)
-- **Surface / Cards:** Slate Navy (`#1E293B`) with subtle borders (`#334155`)
-- **Primary Accent:** Electric Blue (`#3B82F6`)
-- **Critical / Alert Accent:** Coral Red (`#EF4444`) for Critical Path & Overloaded Bottlenecks
-- **Success / Warning:** Emerald (`#10B981`) for Completed, Amber (`#F59E0B`) for In Progress / Warnings
-- **Text:** Crisp White (`#F8FAFC`) and Muted Slate (`#94A3B8`)
-- **Style:** Modern, clean, minimal, desktop-first responsive SaaS layout
+Matches the running app (`app/static/style.css`); full token list in [FIGMA_SPEC.md](FIGMA_SPEC.md).
+- **Background:** near-black green (`#050D0B`) with a soft teal glow
+- **Surface / Cards:** translucent white (3.5%) with subtle borders (white 10%)
+- **Primary Accent:** Teal (`#2DD4BF`), gradient `#22D3EE` to `#34D399` for progress
+- **Critical / Alert:** Coral Red (`#F87171`) for the Critical Path and overloaded members
+- **Success / Warning:** Green (`#34D399`) for Completed, Amber (`#FBBF24`) for Near-critical and warnings
+- **Text:** `#F4FBF8` and muted `#8FA6A0`
+- **Font:** Manrope (Cairo for Arabic). English and Arabic (RTL) interface.
+- **Style:** dark, minimal, desktop-first, with a floating bottom navigation
 
 ## 3. Navigation Structure
-- **Sidebar Navigation:**
+- **Navigation (floating bar):**
   - Dashboard
   - Projects
   - Tasks & Dependencies
@@ -26,7 +28,7 @@ FlowGuard uses a modern SaaS dashboard interface designed to make project schedu
 
 ### Screen 1: Login (`US-01`)
 **Purpose:** Authenticate registered users before accessing projects.
-- FlowGuard logo and tagline
+- Tempo logo and tagline
 - Email and password inputs
 - Clear inline error banner on invalid credentials
 - Sign In button
@@ -76,4 +78,4 @@ FlowGuard uses a modern SaaS dashboard interface designed to make project schedu
 - Handle empty states gracefully (no tasks, no dependencies, no bottlenecks).
 
 ## 6. Prototype Status
-The screens described above represent the unified UI/UX specification for FlowGuard. Update [FIGMA_LINK.md](FIGMA_LINK.md) and [WIREFRAMES.md](../../WIREFRAMES.md) once the Figma prototype URL is published.
+The screens described above represent the unified UI/UX specification for Tempo. Update [FIGMA_LINK.md](FIGMA_LINK.md) and [WIREFRAMES.md](../../WIREFRAMES.md) once the Figma prototype URL is published.

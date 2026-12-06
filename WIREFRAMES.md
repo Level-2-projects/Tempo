@@ -1,7 +1,7 @@
-# FlowGuard – UI/UX Wireframes
+# Tempo – UI/UX Wireframes
 
 ## Figma
-**Figma file:** [FlowGuard – UI/UX Prototype on Figma](https://www.figma.com/design/jp3iMouZWuAqwpzmYL84kM)
+**Figma file:** [Tempo – UI/UX Prototype on Figma](https://www.figma.com/design/jp3iMouZWuAqwpzmYL84kM)
 
 Set link permission to **Anyone with the link – can view** in Figma so the instructor and team can open it.
 
@@ -13,7 +13,7 @@ Set link permission to **Anyone with the link – can view** in Figma so the ins
 
 ## Screens to Create in Figma
 
-1. **Login (`US-01`):** FlowGuard branding, email/password inputs, validation message, Sign In button.
+1. **Login (`US-01`):** Tempo branding, email/password inputs, validation message, Sign In button.
 2. **Dashboard (`US-02`, `US-09`):** Project selector, KPI cards (Total Tasks, Completed, Critical Tasks, Bottlenecks), progress bar, workload alerts, and critical tasks summary.
 3. **Tasks Management & Task Details (`US-03` – `US-06`):** Filterable task table (Title, Assignee, Duration, Priority, Status, Dependencies), Add/Edit/Delete actions, and dependency selector with cycle warning.
 4. **Schedule Analysis (`US-07`, `US-08`):** Visual Dependency Graph (DAG) + CPM table (`ES`, `EF`, `LS`, `LF`, `Slack`) with critical path highlighted.
@@ -25,7 +25,7 @@ Set link permission to **Anyone with the link – can view** in Figma so the ins
 ### Dashboard
 ```text
 +-----------------------------------------------------------------------+
-| FlowGuard                         [ Project: Capstone v ]   [ User ]  |
+| Tempo                         [ Project: Capstone v ]   [ User ]  |
 +---------------+-------------------------------------------------------+
 | > Dashboard   | Project Overview                      [+ New Project] |
 |   Projects    | +-----------+ +-----------+ +-----------+ +---------+ |
@@ -44,7 +44,7 @@ Set link permission to **Anyone with the link – can view** in Figma so the ins
 ### Schedule Analysis (Dependency Graph & CPM)
 ```text
 +-----------------------------------------------------------------------+
-| FlowGuard / Schedule Analysis                    Estimated Finish: 12d|
+| Tempo / Schedule Analysis                    Estimated Finish: 12d|
 +---------------+-------------------------------------------------------+
 |   Dashboard   | Dependency Graph (DAG)         [ * Critical Path ]    |
 |   Projects    |   [T1: DB (3d)]* ---> [T3: CPM (5d)]* ---> [T6: UI]*  |
@@ -62,7 +62,7 @@ Set link permission to **Anyone with the link – can view** in Figma so the ins
 ### Delay Simulator & Reassignment Recommendations
 ```text
 +-----------------------------------------------------------------------+
-| FlowGuard / Delay Simulator                                           |
+| Tempo / Delay Simulator                                           |
 +---------------+-------------------------------------------------------+
 |   Dashboard   | Select Task: [ T3: CPM Engine      v ]                |
 |   Tasks       | Delay Duration (days): [  3  ]     [ Run Simulation ] |

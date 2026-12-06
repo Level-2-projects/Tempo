@@ -1,13 +1,13 @@
-# FlowGuard – Concept and Tools
+# Tempo – Concept and Tools
 
 ## 1. Project Concept
-FlowGuard is a lightweight project planning, schedule-risk analysis, and workload monitoring system for small teams.
+Tempo is a lightweight project planning, schedule-risk analysis, and workload monitoring system for small teams.
 
 ## 2. Problem
 Teams often lose time because tasks are not clearly organized, dependencies are overlooked, team members become overloaded, and the impact of a delayed task is not immediately visible. A delay in one critical task may cascade through dependent tasks and push back the final delivery date.
 
 ## 3. Solution
-FlowGuard lets a team:
+Tempo lets a team:
 - Authenticate and organize projects broken down into tasks with durations, priorities, and assignees.
 - Define dependencies between tasks with automatic cycle detection and visualize the workflow as a graph.
 - Calculate the Critical Path using the Critical Path Method (CPM).

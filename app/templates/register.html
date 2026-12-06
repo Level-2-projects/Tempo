@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Create account - Tempo{% endblock %}
+{% block content %}
+<h1>Create your account</h1>
+<p class="muted">One account works across all your team's projects.</p>
+<form method="post" class="card auth-card">
+  <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" required autofocus></div>
+  <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+  <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="6" required>
+    <div class="hint">At least 6 characters.</div></div>
+  <button class="btn" type="submit">Create account</button>
+</form>
+<p class="muted small">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}

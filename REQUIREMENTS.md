@@ -1,13 +1,13 @@
-# FlowGuard – Software Requirements Specification
+# Tempo – Software Requirements Specification
 
 ## 1. Purpose
-This document defines the functional and non-functional requirements, epics, user stories, and acceptance criteria for **FlowGuard**. It is synchronized with the repository's GitHub Issues (`EPIC-01` through `EPIC-04` and `US-01` through `US-12`) to define the MVP scope that will be designed, implemented, and demonstrated by the team.
+This document defines the functional and non-functional requirements, epics, user stories, and acceptance criteria for **Tempo**. It is synchronized with the repository's GitHub Issues (`EPIC-01` through `EPIC-04` and `US-01` through `US-12`) to define the MVP scope that will be designed, implemented, and demonstrated by the team.
 
 ## 2. Problem Statement
 Small project teams often manage tasks informally. They may not clearly understand which tasks depend on others, which team members are overloaded, which delays can affect the final deadline, or where work should be reassigned. As a result, schedule risks and bottlenecks are often noticed too late.
 
 ## 3. Proposed Solution
-FlowGuard provides a lightweight project-planning workspace. It authenticates users, stores projects, tasks, durations, priorities, assignments, and dependencies; visualizes the dependency graph; calculates the critical path (CPM); detects workload bottlenecks; simulates task delays; recommends task reassignments; and generates project status reports.
+Tempo provides a lightweight project-planning workspace. It authenticates users, stores projects, tasks, durations, priorities, assignments, and dependencies; visualizes the dependency graph; calculates the critical path (CPM); detects workload bottlenecks; simulates task delays; recommends task reassignments; and generates project status reports.
 
 ## 4. Target Users
 - **Project Manager / Team Leader:** creates projects, plans tasks, assigns work, defines dependencies, analyzes schedules and bottlenecks, simulates delays, and generates reports.
@@ -31,6 +31,12 @@ FlowGuard provides a lightweight project-planning workspace. It authenticates us
 | FR-12 | The system shall allow simulating a non-negative delay on a task and display the before/after completion time without modifying the saved plan. | US-10 | Should |
 | FR-13 | The system shall recommend feasible task reassignments to reduce workload bottlenecks or shorten the schedule, requiring manager approval before applying changes. | US-11 | Should |
 | FR-14 | The system shall generate a consolidated project status report (completion time, critical path, bottlenecks, and assignments) and handle empty projects cleanly. | US-12 | Must |
+| FR-15 | The system shall display a Gantt timeline with critical, near-critical, slack, progress, and deadline indicators. | US-13 | Should |
+| FR-16 | The system shall convert working-day offsets into calendar dates using a project start date and configurable days off. | US-14 | Should |
+| FR-17 | The system shall flag near-critical tasks (slack of 1 to 2 days). | US-15 | Should |
+| FR-18 | The system shall let users enter a revised duration and progress per task, recompute the forecast, and warn when the forecast is later than the plan or deadline. | US-16 | Should |
+| FR-19 | The system shall estimate the probability of finishing by the deadline by simulating task durations from best/expected/worst estimates. | US-17 | Should |
+| FR-20 | The system shall score each task's risk, export the schedule to CSV, and provide a printable report. | US-18 | Could |
 
 ## 6. Non-Functional Requirements
 
@@ -119,6 +125,9 @@ FlowGuard provides a lightweight project-planning workspace. It authenticates us
 - **Populated project:** Given a project contains tasks and scheduling data, when a status report is requested, then it includes estimated completion time, the critical path, detected workload bottlenecks, and task assignments.
 - **Empty project:** Given a project contains no tasks, when a status report is requested, then the system displays a clear empty-project message instead of misleading scheduling figures.
 
+### EPIC-05 – Early Warning & Forecasting (`Should`)
+See [docs/ENHANCEMENTS.md](docs/ENHANCEMENTS.md) for scenarios. Stories: `US-13` Gantt timeline, `US-14` real calendar dates, `US-15` near-critical tasks, `US-16` actual vs planned early warning, `US-17` success chance (Monte Carlo), `US-18` risk score and export.
+
 ## 8. Constraints and Assumptions
 - The MVP is scoped for a university software engineering course demonstration.
 - CPM calculations assume integer/numeric task durations (in days) and a valid Directed Acyclic Graph (DAG).
@@ -128,4 +137,4 @@ FlowGuard provides a lightweight project-planning workspace. It authenticates us
 - Real-time chat, notifications, and video calls.
 - Third-party integrations (Jira, Trello, Asana, Slack).
 - Fully automated silent reassignment without manager confirmation.
-- Deep-learning/ML-based duration forecasting.
+- Deep-learning/ML-based duration forecasting (the success chance uses plain statistics, not machine learning).

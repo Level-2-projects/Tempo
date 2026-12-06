@@ -1,7 +1,7 @@
-# FlowGuard - Testing Plan
+# Tempo - Testing Plan
 
 ## 1. Testing Objectives
-The purpose of testing is to verify that **FlowGuard** fulfills all user stories (`US-01` through `US-12`), handles invalid inputs and edge cases gracefully, and produces accurate CPM, bottleneck, simulation, and reporting results.
+The purpose of testing is to verify that **Tempo** fulfills all user stories (`US-01` through `US-12`), handles invalid inputs and edge cases gracefully, and produces accurate CPM, bottleneck, simulation, and reporting results.
 
 ## 2. Test Cases
 
@@ -28,6 +28,17 @@ The purpose of testing is to verify that **FlowGuard** fulfills all user stories
 | TC-19 | US-11 | Request reassignment with vs. without beneficial move | Beneficial move shown with Accept/Reject; otherwise reports none found |
 | TC-20 | US-12 | Generate report for populated vs. empty project | Populated includes full metrics; empty displays empty-project message |
 
+| TC-21 | US-13 | Open Schedule for a populated project | Gantt and graph render; deadline marker shown when a deadline exists |
+| TC-22 | US-14 | Start on a Sunday with Fri/Sat off; place task index 5 | Date is the following Sunday |
+| TC-23 | US-15 | Task with slack of 2 or less | Task is flagged near-critical |
+| TC-24 | US-16 | Set a revised duration longer than planned | Banner leaves "On track" and names the slipping task |
+| TC-25 | US-17 | Run success chance with no uncertainty and deadline equal to / one day below the plan | Chance is 100% / 0% |
+| TC-26 | US-17 | Run success chance twice with the same data | Results are identical and P50 <= P80 <= P90 |
+| TC-27 | US-18 | Score a critical task with many dependents vs a task with slack | Critical task scores higher |
+| TC-28 | US-18 | Download the CSV report | File downloads with a header row |
+| TC-29 | FR-01 | Team member edits a task not assigned to them / project they don't belong to | 403 / 404 |
+| TC-30 | FR-06 | Team member updates their own task | Only status, progress and revised days change |
+
 ## 3. Testing Types
 - **Unit Testing:** CPM calculations, cycle detection, bottleneck checks, delay simulation, and reassignment logic.
 - **Integration Testing:** Flask routes, SQLite persistence, and authentication flows.
@@ -38,4 +49,4 @@ The purpose of testing is to verify that **FlowGuard** fulfills all user stories
 - Manual exploratory and UI/UX testing in modern desktop browsers.
 
 ## 5. Testing Status
-These test cases are synchronized with `REQUIREMENTS.md` and GitHub Issues `#1`–`#16`. Execution results will be recorded here during Phase 4.
+Automated tests live in `tests/test_cpm.py` (algorithms) and `tests/test_app.py` (routes, validation, permissions). Run `pytest` (or `python run_tests.py`). Last run: 26 passed, 0 failed.
