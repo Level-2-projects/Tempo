@@ -6,7 +6,7 @@ from app import create_app
 
 
 def make_client():
-    app = create_app({"TESTING": True, "SECRET_KEY": "t",
+    app = create_app({"TESTING": True, "SECRET_KEY": "t", "CSRF_ENABLED": False,
                       "DATABASE": os.path.join(tempfile.mkdtemp(), "t.sqlite")})
     return app.test_client()
 
@@ -105,7 +105,7 @@ def test_tc09_delete_and_tc20_reports():
 
 def test_team_permissions_and_member_progress():
     boss, mate, stranger = make_client(), None, make_client()
-    app = create_app({"TESTING": True, "SECRET_KEY": "t", "DATABASE": os.path.join(tempfile.mkdtemp(), "t.sqlite")})
+    app = create_app({"TESTING": True, "SECRET_KEY": "t", "CSRF_ENABLED": False, "DATABASE": os.path.join(tempfile.mkdtemp(), "t.sqlite")})
     boss, mate, stranger = app.test_client(), app.test_client(), app.test_client()
     register_login(boss); register_login(mate, "mate@x.com", "Mate"); register_login(stranger, "s@x.com", "Stranger")
     build_project(boss)
@@ -166,3 +166,38 @@ def test_board_and_drag_move():
     assert c.post("/tasks/1/move", data={"status": "In Progress"}).get_json()["progress"] == 90
     assert c.post("/tasks/1/move", data={"status": "Nope"}).status_code == 400
     assert make_client().post("/tasks/1/move", data={"status": "To Do"}).status_code == 302
+
+
+# ---- security (US-23, US-24, US-25, US-27)
+def test_csrf_blocks_post_without_token_and_accepts_with_token():
+    app = create_app({"TESTING": True, "SECRET_KEY": "t",
+                      "DATABASE": os.path.join(tempfile.mkdtemp(), "t.sqlite")})
+    c = app.test_client()
+    page = c.get("/register")
+    assert 'name="csrf_token"' in text(page)
+    bad = c.post("/register", data={"name": "A", "email": "a@x.com", "password": "secret1"})
+    assert bad.status_code == 400
+    token = text(page).split('name="csrf_token" value="')[1].split('"')[0]
+    ok = c.post("/register", data={"name": "A", "email": "a@x.com", "password": "secret1", "csrf_token": token})
+    assert ok.status_code in (200, 302)
+    # the Board's fetch() sends the token in a header instead of a form field
+    assert c.post("/tasks/1/move", data={"status": "Completed"}).status_code == 400
+
+
+def test_production_requires_secret():
+    keys = ("TEMPO_ENV", "TEMPO_SECRET", "FLOWGUARD_SECRET")
+    saved = {k: os.environ.get(k) for k in keys}
+    try:
+        os.environ["TEMPO_ENV"] = "production"
+        os.environ.pop("TEMPO_SECRET", None); os.environ.pop("FLOWGUARD_SECRET", None)
+        try:
+            create_app({"TESTING": True})
+            raise AssertionError("production started without a secret")
+        except RuntimeError:
+            pass
+        os.environ["TEMPO_SECRET"] = "x" * 32
+        create_app({"TESTING": True, "DATABASE": os.path.join(tempfile.mkdtemp(), "t.sqlite")})
+    finally:
+        for k, v in saved.items():
+            if v is None: os.environ.pop(k, None)
+            else: os.environ[k] = v

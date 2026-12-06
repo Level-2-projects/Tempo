@@ -510,7 +510,7 @@ def report_csv(pid):
                     t["effective"], t["start_date"].isoformat(), t["finish_date"].isoformat(),
                     t["slack"], "yes" if t["critical"] else "no", t["risk"]])
     return Response("\ufeff" + out.getvalue(), mimetype="text/csv",
-                    headers={"Content-Disposition": f"attachment; filename=flowguard-project-{pid}.csv"})
+                    headers={"Content-Disposition": f"attachment; filename=tempo-project-{pid}.csv"})
 
 
 # --------------------------------------------------------------- my tasks ----

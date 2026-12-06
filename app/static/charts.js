@@ -1,4 +1,4 @@
-/* FlowGuard charts: Gantt and dependency graph, drawn as plain SVG (no libraries). */
+/* Tempo charts: Gantt and dependency graph, drawn as plain SVG (no libraries). */
 const NS = "http://www.w3.org/2000/svg";
 const svgEl = (name, attrs = {}, text) => {
   const n = document.createElementNS(NS, name);

@@ -56,10 +56,19 @@ Beyond the MVP, Tempo adds an **early-warning layer** (details in [docs/ENHANCEM
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python seed.py        # optional demo data: demo@flowguard.dev / demo1234
-python run.py         # open http://127.0.0.1:5000
+python seed.py        # optional demo data: demo@tempo.dev / demo1234
+python run.py         # open http://127.0.0.1:5000  (debug is off; see below)
 pytest                # or: python run_tests.py
 ```
+
+## Settings (environment variables)
+| Variable | Meaning |
+|---|---|
+| `TEMPO_ENV=production` | Production mode: the app refuses to start without `TEMPO_SECRET` |
+| `TEMPO_SECRET` | Secret key for sessions (use a long random value) |
+| `TEMPO_DEBUG=1` | Turn Flask debug mode on (development only; off by default) |
+
+The database is `instance/tempo.sqlite`. An older `instance/flowguard.sqlite` is still used if it exists. All POST forms are protected with a CSRF token.
 
 ## Current Status
 The Flask application implements `EPIC-01` to `EPIC-05` and is covered by automated tests (`tests/`). Remaining work is tracked in GitHub Issues.

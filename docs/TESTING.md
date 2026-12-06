@@ -38,6 +38,8 @@ The purpose of testing is to verify that **Tempo** fulfills all user stories (`U
 | TC-28 | US-18 | Download the CSV report | File downloads with a header row |
 | TC-29 | FR-01 | Team member edits a task not assigned to them / project they don't belong to | 403 / 404 |
 | TC-30 | FR-06 | Team member updates their own task | Only status, progress and revised days change |
+| TC-31 | US-23 | POST without a CSRF token / with the token (form field or `X-CSRF-Token` header) | 400 / accepted |
+| TC-32 | US-24 | Start in production mode with and without `TEMPO_SECRET` | Refuses to start / starts |
 
 ## 3. Testing Types
 - **Unit Testing:** CPM calculations, cycle detection, bottleneck checks, delay simulation, and reassignment logic.
@@ -49,4 +51,4 @@ The purpose of testing is to verify that **Tempo** fulfills all user stories (`U
 - Manual exploratory and UI/UX testing in modern desktop browsers.
 
 ## 5. Testing Status
-Automated tests live in `tests/test_cpm.py` (algorithms) and `tests/test_app.py` (routes, validation, permissions). Run `pytest` (or `python run_tests.py`). Last run: 26 passed, 0 failed.
+Automated tests live in `tests/test_cpm.py` (algorithms) and `tests/test_app.py` (routes, validation, permissions). Run `pytest` (or `python run_tests.py`). Last run: 28 passed, 0 failed.

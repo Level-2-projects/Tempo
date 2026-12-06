@@ -1,4 +1,4 @@
-/* FlowGuard: near-black + green glow (ZeBeyond-style). The coral thread (critical path) is the one loud colour. */
+/* Tempo: near-black + green glow (ZeBeyond-style). The coral thread (critical path) is the one loud colour. */
 :root{
   --bg:#050D0B; --surface:rgba(255,255,255,.035); --sunken:rgba(8,20,17,.85); --line:rgba(255,255,255,.1);
   --text:#F4FBF8; --muted:#8FA6A0; --blue:#2DD4BF; --red:#F87171;

@@ -3,6 +3,7 @@
 Copy each title into a new GitHub Issue. Labels in brackets. Ordered by priority.
 
 ## EPIC-06: Security and Quality (do first)
+> Done in code: items 1, 2, 3 and 5 (CSRF, secret key, debug off, rename). Close US-23, US-24, US-25 and US-27 on GitHub.
 1. **Add CSRF protection to all POST forms** [security, high] - every form posts without a token today. Use Flask-WTF `CSRFProtect` or a session token checked in a `before_request`.
 2. **Require a real SECRET_KEY** [security, high] - the app falls back to `dev-change-me`. Fail to start in production when `TEMPO_SECRET` is not set.
 3. **Turn off `debug=True` in `run.py` for production** [security, high] - use an environment variable.

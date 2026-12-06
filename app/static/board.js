@@ -3,7 +3,7 @@ const say=(id,bad)=>{toast.textContent=$("msg-"+id).textContent;toast.className=
 const recount=()=>cols.forEach(c=>c.querySelector(".cnt").textContent=c.querySelectorAll(".kc").length);
 async function move(card,col){card.classList.remove("dragging");cols.forEach(c=>c.classList.remove("over"));const from=card.parentElement,st=col.dataset.status;if(from===col.querySelector(".kc-list"))return;
  col.querySelector(".kc-list").appendChild(card);card.querySelector(".mv").value=st;card.classList.add("landed");recount();
- let r;try{r=await fetch(card.dataset.move,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"status="+encodeURIComponent(st)})}catch(e){r={ok:false}}
+ let r;try{r=await fetch(card.dataset.move,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded","X-CSRF-Token":document.querySelector("meta[name=csrf-token]").content},body:"status="+encodeURIComponent(st)})}catch(e){r={ok:false}}
  if(!r.ok){from.appendChild(card);card.querySelector(".mv").value=from.parentElement.dataset.status;recount();say(r.status===403?"denied":"error",1);return}
  const d=await r.json();card.querySelector(".bar i").style.width=d.progress+"%";card.querySelector(".pct").textContent=d.progress+"%";card.classList.toggle("done",st==="Completed");say("saved");
  setTimeout(()=>card.classList.remove("landed"),400)}

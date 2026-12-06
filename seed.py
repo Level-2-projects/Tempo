@@ -1,7 +1,7 @@
 """Fill the database with a demo project so you can see every screen working.
 
     python seed.py          then          python run.py
-    Sign in with  demo@flowguard.dev / demo1234
+    Sign in with  demo@tempo.dev / demo1234
 """
 from datetime import date, timedelta
 
@@ -13,13 +13,13 @@ from app.db import get_db
 app = create_app()
 with app.app_context():
     db = get_db()
-    if db.execute("SELECT 1 FROM users WHERE email = 'demo@flowguard.dev'").fetchone():
-        raise SystemExit("Demo data already exists. Delete instance/flowguard.sqlite to start over.")
+    if db.execute("SELECT 1 FROM users WHERE email IN ('demo@tempo.dev', 'demo@flowguard.dev')").fetchone():
+        raise SystemExit("Demo data already exists. Delete instance/tempo.sqlite to start over.")
     pw = generate_password_hash("demo1234")
     ids = {}
-    for key, name, email in (("john", "John Youssef", "demo@flowguard.dev"),
-                             ("hussien", "Hussien Antar", "hussien@flowguard.dev"),
-                             ("aziz", "Abdelaziz Kholif", "aziz@flowguard.dev")):
+    for key, name, email in (("john", "John Youssef", "demo@tempo.dev"),
+                             ("hussien", "Hussien Antar", "hussien@tempo.dev"),
+                             ("aziz", "Abdelaziz Kholif", "aziz@tempo.dev")):
         ids[key] = db.execute("INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
                               (name, email, pw)).lastrowid
     start = date.today()
@@ -56,4 +56,4 @@ with app.app_context():
         db.execute("INSERT INTO dependencies (project_id, predecessor_id, successor_id) VALUES (?,?,?)",
                    (pid, tid[pre], tid[suc]))
     db.commit()
-    print("Demo ready. Sign in as demo@flowguard.dev / demo1234")
+    print("Demo ready. Sign in as demo@tempo.dev / demo1234")
