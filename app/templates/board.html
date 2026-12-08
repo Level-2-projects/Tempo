@@ -13,12 +13,12 @@
     {% set can = project.my_role == 'manager' or t.assignee_id == g.user.id %}
     <article class="kc {{ 'crit' if t.critical else 'near' if t.near }}{{ ' done' if st == 'Completed' }}" {% if can %}draggable="true"{% endif %}
              data-move="{{ url_for('views.task_move', tid=t.id) }}" data-mine="{{ 1 if t.assignee_id == g.user.id else 0 }}">
-      <h3>{{ t.title }}</h3>
+      <h3>{{ t.title|raw }}</h3>
       <div class="kc-tags"><span class="badge p-{{ t.priority|lower }}">{{ t.priority }}</span>{% if t.critical %}<span class="badge b-critical">Critical</span>{% elif t.near %}<span class="badge b-near">Near-critical</span>{% endif %}</div>
       <p class="muted small">{{ t.start_date.strftime('%d %b') }} &rarr; {{ t.finish_date.strftime('%d %b') }}</p>
       <div class="mt-prog"><div class="bar"><i style="width:{{ t.progress }}%"></i></div><span class="num small pct">{{ t.progress }}%</span></div>
       <footer>
-        <span class="who-s">{% if t.assignee_name %}<span class="av-s">{{ t.assignee_name[:1]|upper }}</span>{{ t.assignee_name }}{% else %}<span class="muted small">Unassigned</span>{% endif %}</span>
+        <span class="who-s">{% if t.assignee_name %}<span class="av-s">{{ t.assignee_name[:1]|upper }}</span>{{ t.assignee_name|raw }}{% else %}<span class="muted small">Unassigned</span>{% endif %}</span>
         {% if can %}<select class="mv" aria-label="Move to">{% for c in columns %}<option value="{{ c }}" {% if c == st %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>{% endif %}
       </footer>
     </article>

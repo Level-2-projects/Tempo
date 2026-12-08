@@ -11,7 +11,7 @@
     {% for i in range(3) %}
     <div class="row">
       <div><label for="task-{{ i }}">Task</label><select id="task-{{ i }}" name="task_id"><option value="">{{ 'Choose a task' if i == 0 else 'Another task (optional)' }}</option>
-        {% for t in a.tasks %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}</select></div>
+        {% for t in a.tasks %}<option value="{{ t.id }}">{{ t.title|raw }}</option>{% endfor %}</select></div>
       <div><label for="delay-{{ i }}">Extra days</label><input id="delay-{{ i }}" name="delay" type="number" min="0" placeholder="0"></div>
     </div>{% endfor %}
     <button class="btn" type="submit">Run what-if</button>
@@ -42,7 +42,7 @@
   <div class="hist-axis"><span>Day {{ a.mc.min }}</span><span>{% if a.deadline_day is not none %}Red bars finish after the deadline{% endif %}</span><span>Day {{ a.mc.max }}</span></div>
   <h3 style="margin-top:18px">Tasks that most often decide the finish</h3>
   <p class="muted small">Share of simulated runs where the task sat on the longest chain. Watch these first.</p>
-  <ul class="crit-list">{% for t, ci in a.criticality %}<li><span>{{ t.title }}</span><span class="muted">{{ (ci * 100)|round|int }}% of runs</span></li>{% endfor %}</ul>
+  <ul class="crit-list">{% for t, ci in a.criticality %}<li><span>{{ t.title|raw }}</span><span class="muted">{{ (ci * 100)|round|int }}% of runs</span></li>{% endfor %}</ul>
 </section>
 
 <section class="card"><h2>Rebalance the workload</h2>
@@ -56,8 +56,9 @@
         <button class="btn sm" name="action" value="accept">Accept</button>
         <button class="btn ghost sm" name="action" value="reject">Dismiss</button></form>{% endif %}
     </div>{% endfor %}
-  {% elif a.bottlenecks %}<p>{{ a.bottlenecks|map(attribute='name')|join(', ') }} {{ 'is' if a.bottlenecks|length == 1 else 'are' }} over the limit, but no one else has room to take work. Consider raising a limit or cutting scope.</p>
-  {% else %}<p>No one is over their workload limit, so there is nothing to rebalance.</p>{% endif %}
+  {% endif %}
+  {% if a.still_over %}<p>{{ a.still_over|map(attribute='name')|join(', ') }} {{ 'is' if a.still_over|length == 1 else 'are' }} over the limit. No task can move without putting the finish date at risk. Consider raising a limit or cutting scope.</p>{% endif %}
+  {% if not a.recs and not a.still_over %}<p>No one is over their workload limit, so there is nothing to rebalance.</p>{% endif %}
 </section>
 {% endif %}
 {% endblock %}

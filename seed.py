@@ -28,7 +28,7 @@ with app.app_context():
                      "VALUES (?, ?, ?, ?, 'fri,sat', ?)",
                      ("Capstone: Tempo", "Graduation project: planning and delay prevention tool.",
                       start.isoformat(), deadline.isoformat(), ids["john"])).lastrowid
-    for key, role, limit in (("john", "manager", 10), ("hussien", "member", 10), ("aziz", "member", 10)):
+    for key, role, limit in (("john", "manager", 12), ("hussien", "member", 8), ("aziz", "member", 6)):
         db.execute("INSERT INTO members VALUES (?, ?, ?, ?)", (pid, ids[key], role, limit))
 
     # key, title, days, best, worst, priority, status, owner, progress, revised days

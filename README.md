@@ -90,7 +90,7 @@ Tempo/
 │   │   └── montecarlo.py  risk.py  reassign.py
 │   ├── templates/                                            # Jinja pages
 │   └── static/  style.css  charts.js                         # design system + Gantt/graph
-├── tests/  test_cpm.py  test_app.py
+├── tests/  test_cpm.py  test_app.py  test_regressions.py
 ├── README.md
 ├── CONCEPT_AND_TOOLS.md
 ├── REQUIREMENTS.md

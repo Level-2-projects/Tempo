@@ -30,7 +30,7 @@ p{margin:0 0 10px} .muted{color:var(--muted)} .small{font-size:13px}
 .side nav a:hover{background:var(--surface);color:var(--text);text-decoration:none}
 .side nav a[aria-current="page"]{background:var(--surface);color:var(--text);box-shadow:inset 3px 0 0 var(--red)}
 .who{margin-top:auto;padding:14px 8px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
-main{flex:1;min-width:0;padding:30px 38px 60px;max-width:1240px}
+main{flex:1;min-width:0;padding:30px 38px 104px;max-width:1240px}   /* room for the fixed dock */
 main.narrow{margin:0 auto;max-width:460px;padding-top:9vh}
 .page-head{margin-bottom:22px}
 

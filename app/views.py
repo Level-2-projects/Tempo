@@ -59,8 +59,9 @@ def analyze(project):
 
     tasks = [t for t in rows if t["status"] != "Cancelled"]   # cancelled work leaves the schedule
     ids = {t["id"] for t in tasks}
-    deps = [(d["predecessor_id"], d["successor_id"]) for d in dep_rows
-            if d["predecessor_id"] in ids and d["successor_id"] in ids]
+    for d in dep_rows:                    # a link to cancelled work no longer constrains anything
+        d["active"] = d["predecessor_id"] in ids and d["successor_id"] in ids
+    deps = [(d["predecessor_id"], d["successor_id"]) for d in dep_rows if d["active"]]
     start = date.fromisoformat(project["start_date"])
     weekend = parse_weekend(project["weekend"])
     deadline_day = None
@@ -78,10 +79,11 @@ def analyze(project):
     planned = cpm.compute_schedule({t["id"]: t["duration"] for t in tasks}, deps, NEAR_CRITICAL_DAYS)
     sched = cpm.compute_schedule({t["id"]: t["effective"] for t in tasks}, deps, NEAR_CRITICAL_DAYS)
     lv = cpm.levels(sched["order"], deps)
+    for t in tasks:                       # es/ef first: the workload model reads the task windows
+        t.update(sched["tasks"][t["id"]])
     loads = bottleneck.member_loads(tasks)
     scores = risk.score_tasks(tasks, sched, deps, loads, limits)
     for t in tasks:
-        t.update(sched["tasks"][t["id"]])
         t["start_date"] = workday_date(start, t["es"], weekend)
         t["finish_date"] = workday_date(start, t["ef"] - 1, weekend)
         t["level"] = lv[t["id"]]
@@ -93,8 +95,10 @@ def analyze(project):
         deps, runs=1000, seed=pid, deadline_day=deadline_day)
     slipping = [t["title"] for t in tasks if t["actual_duration"] and t["actual_duration"] > t["duration"]]
     by_id = {t["id"]: t for t in tasks}
-    total = min(max(sched["duration"], deadline_day or 0), sched["duration"] + 60) + 1
+    horizon = max(sched["duration"], deadline_day or 0)
+    total = min(horizon, sched["duration"] + 400) + 1     # room for the deadline marker
 
+    rebalance = reassign.plan(tasks, limits, {t["id"]: t["slack"] for t in tasks}, names)
     a.update({
         "weekend": weekend, "planned": planned["duration"], "forecast": sched["duration"],
         "planned_finish": workday_date(start, planned["duration"] - 1, weekend),
@@ -102,19 +106,20 @@ def analyze(project):
         "critical_path": [by_id[i] for i in sched["critical_path"]],
         "near_critical": [t for t in tasks if t["near"]],
         "bottlenecks": [dict(b, name=names.get(b["user_id"], "?")) for b in bottleneck.detect(tasks, limits)],
-        "loads": loads, "mc": mc,
+        "loads": loads, "mc": dict(mc, p50_date=workday_date(start, mc["p50"] - 1, weekend),
+                                    p90_date=workday_date(start, mc["p90"] - 1, weekend)),
         "criticality": sorted(((t, mc["criticality"][t["id"]]) for t in tasks if t["status"] != "Completed"),
                               key=lambda x: -x[1])[:6],
         "warning": risk.early_warning(planned["duration"], sched["duration"], deadline_day,
                                       mc["on_time_chance"], slipping),
-        "recs": reassign.recommend(tasks, limits, {t["id"]: t["slack"] for t in tasks}, names),
+        "recs": rebalance["recs"], "still_over": rebalance["still_over"],
         "progress": round(sum(t["effective"] * t["progress"] for t in tasks) /
                           sum(t["effective"] for t in tasks)),
         "top_risks": sorted((t for t in tasks if t["status"] != "Completed"),
                             key=lambda t: -t["risk"])[:5],
         "chart": {
             "duration": sched["duration"],
-            "deadline_day": deadline_day if deadline_day is not None and deadline_day <= total else None,
+            "deadline_day": min(deadline_day, total - 1) if deadline_day is not None else None,
             "calendar": [workday_date(start, i, weekend).strftime("%d %b") for i in range(total)],
             "tasks": [{"id": t["id"], "title": t["title"], "es": t["es"], "ef": t["ef"],
                        "slack": t["slack"], "critical": t["critical"], "near": t["near"],
@@ -329,13 +334,16 @@ def dependency_add(pid):
     except (KeyError, ValueError):
         flash("Pick both tasks.", "error")
         return redirect(url_for("views.tasks", pid=pid))
-    titles = {r["id"]: r["title"] for r in db.execute("SELECT id, title FROM tasks WHERE project_id = ?", (pid,))}
+    rows = {r["id"]: r for r in db.execute("SELECT id, title, status FROM tasks WHERE project_id = ?", (pid,))}
+    titles = {i: r["title"] for i, r in rows.items()}
     existing = [(r["predecessor_id"], r["successor_id"]) for r in
                 db.execute("SELECT predecessor_id, successor_id FROM dependencies WHERE project_id = ?", (pid,))]
     if pred not in titles or succ not in titles:
         flash("Both tasks must belong to this project.", "error")
     elif pred == succ:
         flash("A task can't depend on itself.", "error")
+    elif "Cancelled" in (rows[pred]["status"], rows[succ]["status"]):
+        flash("Cancelled tasks can't be part of a dependency.", "error")
     elif (pred, succ) in existing:
         flash("That dependency already exists.", "error")
     else:
@@ -414,6 +422,9 @@ def team_limit(pid, uid):
         flash("Workload limit must be a whole number of days, 1 or more.", "error")
     else:
         db = get_db()
+        if db.execute("SELECT 1 FROM members WHERE project_id = ? AND user_id = ?",
+                      (pid, uid)).fetchone() is None:
+            abort(404)
         db.execute("UPDATE members SET workload_limit = ? WHERE project_id = ? AND user_id = ?", (limit, pid, uid))
         db.commit()
         flash("Workload limit updated.", "success")
@@ -496,6 +507,12 @@ def report(pid):
     return page("report.html", get_project(pid))
 
 
+def csv_cell(value):
+    """Keep a title like =HYPERLINK(...) from running as a formula when the CSV opens in Excel."""
+    text = "" if value is None else str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
 @bp.route("/projects/<int:pid>/report.csv")
 @login_required
 def report_csv(pid):
@@ -506,7 +523,7 @@ def report_csv(pid):
     w.writerow(["Task", "Assignee", "Status", "Priority", "Planned days", "Current days", "Start",
                 "Finish", "Slack", "Critical", "Risk"])
     for t in a["tasks"]:
-        w.writerow([t["title"], t["assignee_name"] or "", t["status"], t["priority"], t["duration"],
+        w.writerow([csv_cell(t["title"]), csv_cell(t["assignee_name"]), t["status"], t["priority"], t["duration"],
                     t["effective"], t["start_date"].isoformat(), t["finish_date"].isoformat(),
                     t["slack"], "yes" if t["critical"] else "no", t["risk"]])
     return Response("\ufeff" + out.getvalue(), mimetype="text/csv",
@@ -532,9 +549,9 @@ def my_tasks():
                 key = "done"
             elif t["finish_date"] < today:
                 key = "overdue"
-            elif t["start_date"] <= today:
+            elif t["finish_date"] == today:
                 key = "today"
-            elif (t["start_date"] - today).days <= 7:
+            elif (t["finish_date"] - today).days <= 7:
                 key = "week"
             else:
                 key = "later"
@@ -556,7 +573,8 @@ def task_quick(tid):
         db.execute("UPDATE tasks SET status='Completed', progress=100 WHERE id=?", (tid,))
         flash("Marked as done.", "success")
     elif action == "start":
-        db.execute("UPDATE tasks SET status='In Progress' WHERE id=?", (tid,))
+        progress = 90 if task["progress"] >= 100 else task["progress"]   # reopened work isn't done
+        db.execute("UPDATE tasks SET status='In Progress', progress=? WHERE id=?", (progress, tid))
         flash("Task started.", "success")
     elif action == "progress":
         new = min(100, task["progress"] + 25)
@@ -593,7 +611,7 @@ def task_move(tid):
     if status == "Completed":
         progress = 100
     elif task["status"] == "Completed" and progress == 100:
-        progress = 90
+        progress = 0 if status == "To Do" else 90   # back in the backlog, or mostly done
     db = get_db()
     db.execute("UPDATE tasks SET status=?, progress=? WHERE id=?", (status, progress, tid))
     db.commit()

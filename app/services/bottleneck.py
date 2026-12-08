@@ -8,11 +8,29 @@ def remaining_work(task):
 
 
 def member_loads(tasks):
-    loads = {}
+    """The most work a member carries on any single day, not the sum of everything they own.
+
+    A task occupies [es, ef) on the project calendar, so two tasks that run one
+    after the other never add up; two that overlap do.
+    """
+    windows = {}
     for t in tasks:
         if t["assignee_id"] is None or t["status"] in INACTIVE:
             continue
-        loads[t["assignee_id"]] = loads.get(t["assignee_id"], 0) + remaining_work(t)
+        work = remaining_work(t)
+        if work <= 0:
+            continue
+        start = t.get("es", 0)
+        end = max(t.get("ef", start + 1), start + 1)
+        windows.setdefault(t["assignee_id"], []).append((start, end, work))
+    loads = {}
+    for uid, items in windows.items():
+        edges = sorted({p for s, e, _w in items for p in (s, e)})
+        peak = 0
+        for day in edges[:-1]:
+            total = sum(w for s, e, w in items if s <= day < e)
+            peak = max(peak, total)
+        loads[uid] = peak
     return loads
 
 

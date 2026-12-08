@@ -87,6 +87,12 @@ AR = {
  "Start now": "ابدأ الآن", "+25% progress": "+25% تقدم", "Nothing assigned to you yet. When a manager gives you tasks they show up here.": "لم يُسند إليك شيء بعد. عندما يكلّفك المدير بمهام ستظهر هنا.",
  "Marked as done.": "تم إنجاز المهمة.", "Task started.": "بدأت المهمة.", "Progress updated.": "تم تحديث التقدم.",
  "A delay here moves the deadline": "أي تأخير هنا يؤخر الموعد النهائي", "Open project": "فتح المشروع",
+ "Not set": "غير محدد", "Edit task": "تعديل المهمة", "Peak load": "أقصى حمل",
+ "No one is over their workload limit, so there is nothing to rebalance.": "لا أحد فوق حد حمله، فلا شيء لإعادة توزيعه.",
+ "No one is over their workload limit.": "لا أحد فوق حد حمله.",
+ "No task can move without putting the finish date at risk. Consider raising a limit or cutting scope.": "لا يمكن نقل أي مهمة دون تعريض تاريخ الانتهاء للخطر. فكّر في رفع الحد أو تقليل النطاق.",
+ "Cancelled tasks can't be part of a dependency.": "لا يمكن ربط الاعتمادية بمهمة ملغاة.",
+ "(no longer applies: the task is cancelled)": "(لا تنطبق الآن: المهمة ملغاة)",
 }
 PATTERNS = [(re.compile(p, re.S), r) for p, r in [
  (r"(Sign in|Create account|Projects|My tasks) - Tempo", "{t0} - Tempo"),
@@ -104,7 +110,6 @@ PATTERNS = [(re.compile(p, re.S), r) for p, r in [
  (r"(\d+)% of runs", "{0}% من المحاولات"),
  (r"Day (\d+): (\d+) runs", "اليوم {0}: {1} محاولة"),
  (r"Day (\d+)( \(\+\d+\))?", "اليوم {0}{1}"),
- (r"day (\d+) to (\d+)", "من اليوم {0} إلى {1}"),
  (r"now (\d+)", "الآن {0}"),
  (r"of (\d+) simulated runs finished by (.+)\.", "من {0} محاولة محاكاة انتهت بحلول {1}."),
  (r"(.+) has ([\d.]+) days of remaining work against a limit of (\d+) \(([\d.]+) over\)\.", "{0} لديه {1} يوم من العمل المتبقي مقابل حد {2} (زيادة {3})."),
@@ -118,6 +123,13 @@ PATTERNS = [(re.compile(p, re.S), r) for p, r in [
  (r"(.+) is already on this project\.", "{0} موجود بالفعل في هذا المشروع."),
  (r"(.+) joined the project\.", "انضم {0} إلى المشروع."),
  (r"Circular dependency: (.+)", "اعتمادية دائرية: {0}"),
+ (r"(High|Medium|Low) (\d+)", "{t0} {1}"),
+ (r"([\d.]+)d at once · (\d+)d limit", "{0} يوم في وقت واحد · حد {1} يوم"),
+ (r"(\d+) days", "{0} يوم"),
+ (r"(.+) is over the limit\. No task can move without putting the finish date at risk\. Consider raising a limit or cutting scope\.",
+  "{0} فوق حد الحمل. لا يمكن نقل أي مهمة دون تعريض تاريخ الانتهاء للخطر. فكّر في رفع الحد أو تقليل النطاق."),
+ (r"(.+) are over the limit\. No task can move without putting the finish date at risk\. Consider raising a limit or cutting scope\.",
+  "{0} فوق حد الحمل. لا يمكن نقل أي مهمة دون تعريض تاريخ الانتهاء للخطر. فكّر في رفع الحد أو تقليل النطاق."),
 ]]
 DAYS = {"Mon": "الإثنين", "Tue": "الثلاثاء", "Wed": "الأربعاء", "Thu": "الخميس", "Fri": "الجمعة", "Sat": "السبت", "Sun": "الأحد"}
 MONTHS = {"Jan": "يناير", "Feb": "فبراير", "Mar": "مارس", "Apr": "أبريل", "May": "مايو", "Jun": "يونيو",
@@ -143,6 +155,11 @@ def tr(s):
     return _dates(r)
 
 
+# Templates mark user data with these two characters (the |raw filter), so a task
+# called "Save" is never rewritten into Arabic on its way to the page.
+RAW_OPEN = "\ue000"
+RAW_CLOSE = "\ue001"
+
 _SPLIT = re.compile(r"(<(?:script|style)\b.*?</(?:script|style)>)", re.S | re.I)
 _TEXT = re.compile(r">([^<>]+)<")
 _ATTR = re.compile(r'\b(placeholder|title|aria-label|alt|data-l)="([^"]+)"')
@@ -151,6 +168,8 @@ _OPT = re.compile(r"<option(?![^>]*\bvalue=)([^>]*)>([^<]*)</option>")
 
 def _text(m):
     raw = m.group(1)
+    if RAW_OPEN in raw or RAW_CLOSE in raw:      # user data: leave it exactly as it is
+        return ">" + raw.replace(RAW_OPEN, "").replace(RAW_CLOSE, "") + "<"
     core = " ".join(html.unescape(raw).split())
     out = tr(core) if core else core
     if not core or out == core:
@@ -161,6 +180,8 @@ def _text(m):
 
 
 def _attr(m):
+    if RAW_OPEN in m.group(2) or RAW_CLOSE in m.group(2):
+        return '%s="%s"' % (m.group(1), m.group(2).replace(RAW_OPEN, "").replace(RAW_CLOSE, ""))
     core = " ".join(html.unescape(m.group(2)).split())
     return '%s="%s"' % (m.group(1), html.escape(tr(core), quote=True))
 
