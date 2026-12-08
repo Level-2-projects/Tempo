@@ -2,41 +2,68 @@
 from .bottleneck import INACTIVE, member_loads, remaining_work
 
 
-def recommend(tasks, limits, slack_by_task, names):
+def _loads(tasks, limits):
     loads = {uid: 0.0 for uid in limits}
     loads.update(member_loads(tasks))
-    movable = {}
-    for t in tasks:
-        if t["assignee_id"] is not None and t["status"] not in INACTIVE:
-            movable.setdefault(t["assignee_id"], []).append(t)
+    return loads
 
+
+def plan(tasks, limits, slack_by_task, names, max_moves=5):
+    """Suggest moves that bring a member under their limit without moving the finish date.
+
+    Every suggestion is checked against the real peak load the move would produce, so the
+    numbers quoted in the reason are the ones the team page would show afterwards. Members
+    the suggestions do not fix come back in ``still_over``.
+    """
+    state = [dict(t) for t in tasks]
+    loads = _loads(state, limits)
     recs = []
-    for uid in sorted(loads, key=lambda u: loads[u] - limits.get(u, 10**9), reverse=True):
-        limit = limits.get(uid)
-        if limit is None or loads[uid] <= limit:
-            continue
-        # Move tasks that haven't started and have the most slack first: least schedule risk.
-        candidates = sorted(movable.get(uid, []),
-                            key=lambda t: (t["status"] != "To Do", -slack_by_task.get(t["id"], 0),
-                                           -remaining_work(t)))
-        for t in candidates:
-            if loads[uid] <= limit:
-                break
-            work = remaining_work(t)
-            targets = [v for v in limits if v != uid and loads.get(v, 0) + work <= limits[v]]
-            if not targets:
-                continue
-            to = min(targets, key=lambda v: loads.get(v, 0) / limits[v])
-            from_before, to_before = loads[uid], loads[to]
-            loads[uid] -= work
-            loads[to] += work
-            slack = slack_by_task.get(t["id"], 0)
-            recs.append({
-                "task_id": t["id"], "task_title": t["title"], "from_id": uid, "to_id": to,
-                "from_name": names.get(uid, "?"), "to_name": names.get(to, "?"),
-                "work": round(work, 1),
-                "reason": (f"{names.get(uid)} goes from {round(from_before, 1)}d to {round(loads[uid], 1)}d "
-                           f"(limit {limit}d); {names.get(to)} goes from {round(to_before, 1)}d to "
-                           f"{round(loads[to], 1)}d. The task has {slack}d of slack."),
-            })
-    return recs
+    for _ in range(max_moves):
+        over = [u for u in loads if limits.get(u) is not None and loads[u] > limits[u]]
+        if not over:
+            break
+        uid = max(over, key=lambda u: loads[u] - limits[u])
+        limit = limits[uid]
+        # Only work with float can move: a task on the critical path takes the finish
+        # date with it, so it is never a safe suggestion.
+        movable = [t for t in state if t["assignee_id"] == uid and t["status"] not in INACTIVE
+                   and slack_by_task.get(t["id"], 0) > 0]
+        movable.sort(key=lambda t: (t["status"] != "To Do", -slack_by_task[t["id"]],
+                                    -remaining_work(t)))
+        best = None
+        for t in movable:
+            for v in limits:
+                if v == uid:
+                    continue
+                trial = [dict(x, assignee_id=v) if x["id"] == t["id"] else x for x in state]
+                after = _loads(trial, limits)
+                if after[v] > limits[v]:          # would just move the problem
+                    continue
+                cut = loads[uid] - after[uid]
+                if cut <= 1e-9:                   # leaves the overload exactly as it was
+                    continue
+                key = (round(cut, 6), -after[v] / limits[v])
+                if best is None or key > best[0]:
+                    best = (key, t, v, trial, after)
+        if best is None:
+            break
+        _, t, to, trial, after = best
+        slack = slack_by_task.get(t["id"], 0)
+        recs.append({
+            "task_id": t["id"], "task_title": t["title"], "from_id": uid, "to_id": to,
+            "from_name": names.get(uid, "?"), "to_name": names.get(to, "?"),
+            "work": round(remaining_work(t), 1),
+            "reason": (f"{names.get(uid)} goes from {round(loads[uid], 1)}d to {round(after[uid], 1)}d "
+                       f"(limit {limit}d); {names.get(to)} goes from {round(loads[to], 1)}d to "
+                       f"{round(after[to], 1)}d. The task has {slack}d of slack."),
+        })
+        state, loads = trial, after
+    still = [{"user_id": u, "name": names.get(u, "?"), "load": round(loads[u], 1),
+              "limit": limits[u], "excess": round(loads[u] - limits[u], 1)}
+             for u in loads if limits.get(u) is not None and loads[u] > limits[u]]
+    still.sort(key=lambda r: -r["excess"])
+    return {"recs": recs, "still_over": still, "loads": loads}
+
+
+def recommend(tasks, limits, slack_by_task, names):
+    return plan(tasks, limits, slack_by_task, names)["recs"]

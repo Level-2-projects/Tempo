@@ -2,7 +2,7 @@
 {% from "_macros.html" import task_fields %}
 {% block title %}Edit task - {{ project.name }}{% endblock %}
 {% block content %}
-<div class="page-head"><h1>{{ task.title }}</h1>
+<div class="page-head"><h1>{{ task.title|raw }}</h1>
   <p class="muted">{{ 'Change anything about this task.' if is_manager else 'Report how this task is going.' }}</p></div>
 <form method="post" class="card" style="max-width:720px">
   {% if is_manager %}{{ task_fields(task, members, priorities, statuses) }}

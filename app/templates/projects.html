@@ -9,7 +9,7 @@
     <div class="tbl-wrap"><table>
       <thead><tr><th>Name</th><th>Starts</th><th>Deadline</th><th class="num">Tasks</th><th>Your role</th></tr></thead>
       <tbody>{% for p in projects %}
-        <tr><td><a href="{{ url_for('views.dashboard', pid=p.id) }}">{{ p.name }}</a></td>
+        <tr><td><a href="{{ url_for('views.dashboard', pid=p.id) }}">{{ p.name|raw }}</a></td>
           <td>{{ p.start_date|d }}</td><td>{{ p.deadline|d if p.deadline else 'Not set' }}</td>
           <td class="num">{{ p.n_tasks }}</td><td>{{ 'Manager' if p.my_role == 'manager' else 'Team member' }}</td></tr>
       {% endfor %}</tbody></table></div>

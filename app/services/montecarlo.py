@@ -41,20 +41,28 @@ def run(tasks, deps, runs=1000, seed=None, deadline_day=None):
         lo, hi = t.get("optimistic") or dlo, t.get("pessimistic") or dhi
         spec[t["id"]] = (min(lo, m), m, max(hi, m))
 
+    succs = {i: [] for i in ids}
+    for a, b in deps:
+        if a in succs and b in succs:
+            succs[a].append(b)
+
     finishes, on_path = [], {i: 0 for i in ids}
     for _ in range(runs):
-        ef, via = {}, {}
+        ef, drawn = {}, {}
         for n in order:
             lo, m, hi = spec[n]
             d = m if lo == hi else math.ceil(rng.triangular(lo, hi, m))
-            arg = max(preds[n], key=lambda p: ef[p]) if preds[n] else None
-            ef[n] = (ef[arg] if arg is not None else 0) + d
-            via[n] = arg
-        end = max(ids, key=lambda n: ef[n])
-        finishes.append(ef[end])
-        while end is not None:                   # walk back along the longest chain
-            on_path[end] += 1
-            end = via[end]
+            drawn[n] = d
+            ef[n] = max((ef[p] for p in preds[n]), default=0) + d
+        end = max(ef.values())
+        finishes.append(end)
+        ls = {}                                  # backward pass on the same draw
+        for n in reversed(order):
+            lf = min((ls[s] for s in succs[n]), default=end)
+            ls[n] = lf - drawn[n]
+        for n in ids:                            # every task with no float was on a longest chain
+            if ls[n] == ef[n] - drawn[n]:
+                on_path[n] += 1
 
     finishes.sort()
     lo_f, hi_f = finishes[0], finishes[-1]

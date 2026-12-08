@@ -51,4 +51,4 @@ The purpose of testing is to verify that **Tempo** fulfills all user stories (`U
 - Manual exploratory and UI/UX testing in modern desktop browsers.
 
 ## 5. Testing Status
-Automated tests live in `tests/test_cpm.py` (algorithms) and `tests/test_app.py` (routes, validation, permissions). Run `pytest` (or `python run_tests.py`). Last run: 28 passed, 0 failed.
+Automated tests live in `tests/test_cpm.py` (algorithms) and `tests/test_app.py` (routes, validation, permissions). Run `pytest` (or `python run_tests.py`). Last run: 40 passed, 0 failed. `test_regressions.py` holds one test per bug fixed in the scheduler.

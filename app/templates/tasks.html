@@ -27,12 +27,12 @@
     <tbody>{% for t in a.all_tasks %}
       <tr data-status="{{ t.status }}" data-text="{{ (t.title ~ ' ' ~ (t.assignee_name or ''))|lower }}"
           class="{{ 'cancelled' if t.status == 'Cancelled' else 'crit' if t.critical else 'near' if t.near }}">
-        <td>{{ t.title }}{% if t.critical %} <span class="badge b-critical">Critical</span>{% elif t.near %} <span class="badge b-near">Near-critical</span>{% endif %}</td>
-        <td>{{ t.assignee_name or 'Unassigned' }}</td>
+        <td>{{ t.title|raw }}{% if t.critical %} <span class="badge b-critical">Critical</span>{% elif t.near %} <span class="badge b-near">Near-critical</span>{% endif %}</td>
+        <td>{{ t.assignee_name|raw if t.assignee_name else 'Unassigned' }}</td>
         <td class="num">{{ t.duration }}{% if t.actual_duration and t.actual_duration != t.duration %} <span class="badge b-near" title="Revised duration">now {{ t.actual_duration }}</span>{% endif %}</td>
         <td>{{ t.priority }}</td><td>{{ status_badge(t.status) }}</td><td class="num">{{ t.progress }}%</td>
         <td class="num">{% if t.slack is defined %}{{ t.slack }}d{% else %}-{% endif %}</td>
-        <td class="small">{% for d in a.dep_rows if d.successor_id == t.id %}{{ d.pred_title }}{% if not loop.last %}, {% endif %}{% else %}<span class="muted">Nothing</span>{% endfor %}</td>
+        <td class="small">{% for d in a.dep_rows if d.successor_id == t.id and d.active %}{{ d.pred_title|raw }}{% if not loop.last %}, {% endif %}{% else %}<span class="muted">Nothing</span>{% endfor %}</td>
         <td class="num">{% if t.risk is defined %}<span class="badge r-{{ t.risk_level }}">{{ t.risk }}</span>{% else %}-{% endif %}</td>
         <td style="white-space:nowrap">
           {% if project.my_role == 'manager' or t.assignee_id == g.user.id %}<a class="btn ghost sm" href="{{ url_for('views.task_edit', tid=t.id) }}">{{ 'Edit' if project.my_role == 'manager' else 'Update progress' }}</a>{% endif %}
@@ -49,13 +49,13 @@
 <section class="card">
   <h2>Dependencies</h2>
   {% if a.dep_rows %}<ul class="crit-list" style="margin-bottom:14px">{% for d in a.dep_rows %}
-    <li><span>{{ d.succ_title }} <span class="muted">waits for</span> {{ d.pred_title }}</span>
+    <li{% if not d.active %} class="muted"{% endif %}><span>{{ d.succ_title|raw }} <span class="muted">waits for</span> {{ d.pred_title|raw }}</span>{% if not d.active %} <span class="small">(no longer applies: the task is cancelled)</span>{% endif %}
       {% if project.my_role == 'manager' %}<form class="inline" method="post" action="{{ url_for('views.dependency_delete', did=d.id) }}"><button class="btn ghost sm" type="submit">Remove</button></form>{% endif %}</li>
   {% endfor %}</ul>{% else %}<p class="muted">No dependencies yet, so every task could start on day 1.</p>{% endif %}
   {% if project.my_role == 'manager' %}
   <form method="post" action="{{ url_for('views.dependency_add', pid=project.id) }}" class="row" style="align-items:end">
-    <div><label for="successor_id">This task</label><select id="successor_id" name="successor_id">{% for t in a.all_tasks if t.status != 'Cancelled' %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}</select></div>
-    <div><label for="predecessor_id">can only start after</label><select id="predecessor_id" name="predecessor_id">{% for t in a.all_tasks if t.status != 'Cancelled' %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}</select></div>
+    <div><label for="successor_id">This task</label><select id="successor_id" name="successor_id">{% for t in a.all_tasks if t.status != 'Cancelled' %}<option value="{{ t.id }}">{{ t.title|raw }}</option>{% endfor %}</select></div>
+    <div><label for="predecessor_id">can only start after</label><select id="predecessor_id" name="predecessor_id">{% for t in a.all_tasks if t.status != 'Cancelled' %}<option value="{{ t.id }}">{{ t.title|raw }}</option>{% endfor %}</select></div>
     <div><button class="btn" type="submit">Add dependency</button></div>
   </form>{% endif %}
 </section>

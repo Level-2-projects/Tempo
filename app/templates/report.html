@@ -18,7 +18,7 @@
   {% else %}<p>No one is over their workload limit.</p>{% endif %}</section>
 <section class="card"><h2>Assignments and dates</h2><div class="tbl-wrap"><table>
   <thead><tr><th>Task</th><th>Assignee</th><th>Status</th><th class="num">Days</th><th>Start</th><th>Finish</th><th class="num">Slack</th><th class="num">Risk</th></tr></thead>
-  <tbody>{% for t in a.tasks %}<tr class="{{ 'crit' if t.critical }}"><td>{{ t.title }}</td><td>{{ t.assignee_name or 'Unassigned' }}</td><td>{{ t.status }}</td>
+  <tbody>{% for t in a.tasks %}<tr class="{{ 'crit' if t.critical }}"><td>{{ t.title|raw }}</td><td>{{ t.assignee_name|raw if t.assignee_name else 'Unassigned' }}</td><td>{{ t.status }}</td>
     <td class="num">{{ t.effective }}</td><td>{{ t.start_date.strftime('%d %b') }}</td><td>{{ t.finish_date.strftime('%d %b') }}</td><td class="num">{{ t.slack }}</td><td class="num">{{ t.risk }}</td></tr>{% endfor %}</tbody></table></div></section>
 {% endif %}
 {% endblock %}

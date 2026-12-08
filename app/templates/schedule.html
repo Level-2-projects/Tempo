@@ -22,7 +22,7 @@
   <div class="tbl-wrap"><table>
     <thead><tr><th>Task</th><th class="num">Days</th><th class="num">ES</th><th class="num">EF</th><th class="num">LS</th><th class="num">LF</th><th class="num">Slack</th><th>Start</th><th>Finish</th><th></th></tr></thead>
     <tbody>{% for t in a.tasks %}
-      <tr class="{{ 'crit' if t.critical else 'near' if t.near }}"><td>{{ t.title }}</td><td class="num">{{ t.effective }}</td>
+      <tr class="{{ 'crit' if t.critical else 'near' if t.near }}"><td>{{ t.title|raw }}</td><td class="num">{{ t.effective }}</td>
         <td class="num">{{ t.es }}</td><td class="num">{{ t.ef }}</td><td class="num">{{ t.ls }}</td><td class="num">{{ t.lf }}</td><td class="num">{{ t.slack }}</td>
         <td>{{ t.start_date.strftime('%a %d %b') }}</td><td>{{ t.finish_date.strftime('%a %d %b') }}</td>
         <td>{% if t.critical %}<span class="badge b-critical">Critical</span>{% elif t.near %}<span class="badge b-near">Near-critical</span>{% endif %}</td></tr>

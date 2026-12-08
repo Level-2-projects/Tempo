@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 from flask import Flask, abort, redirect, request, session, url_for
 
 from . import auth, db, views
-from .i18n import translate_html
+from .i18n import RAW_CLOSE, RAW_OPEN, translate_html
 
 
 def create_app(test_config=None):
@@ -53,6 +53,12 @@ def create_app(test_config=None):
     @app.context_processor
     def inject_globals():
         return {"lang": session.get("lang", "en"), "csrf_token": csrf_token}
+
+    @app.template_filter("raw")
+    def raw_text(value):
+        """Mark a value as user data so the Arabic pass leaves it alone."""
+        text = "" if value is None else str(value)
+        return RAW_OPEN + text + RAW_CLOSE if session.get("lang") == "ar" else text
 
     @app.route("/lang/<code>")
     def set_lang(code):

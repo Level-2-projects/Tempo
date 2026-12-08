@@ -4,9 +4,9 @@
 <div class="page-head"><h1>Team</h1>
   <p class="muted">The workload limit is how many days of remaining work a person can carry at once on this project.</p></div>
 <section class="card"><div class="tbl-wrap"><table>
-  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th class="num">Remaining work</th><th>Workload limit (days)</th></tr></thead>
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th class="num">Peak load</th><th>Workload limit (days)</th></tr></thead>
   <tbody>{% for m in a.members %}<tr>
-    <td>{{ m.name }}</td><td>{{ m.email }}</td><td>{{ 'Manager' if m.role == 'manager' else 'Team member' }}</td>
+    <td>{{ m.name|raw }}</td><td>{{ m.email|raw }}</td><td>{{ 'Manager' if m.role == 'manager' else 'Team member' }}</td>
     <td class="num">{{ (a.loads.get(m.user_id, 0) if a.loads is defined else 0)|round(1) }}d</td>
     <td>{% if project.my_role == 'manager' %}
       <form class="inline" method="post" action="{{ url_for('views.team_limit', pid=project.id, uid=m.user_id) }}" style="display:flex;gap:8px;max-width:190px">
