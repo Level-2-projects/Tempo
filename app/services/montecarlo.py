@@ -4,6 +4,7 @@ Every run draws a random duration for each task from a triangular distribution
 (best case, expected, worst case), runs the forward pass, and records the finish.
 After N runs we can say "70% chance to finish by the deadline".
 """
+
 import math
 import random
 
@@ -34,7 +35,7 @@ def run(tasks, deps, runs=1000, seed=None, deadline_day=None):
     spec = {}
     for t in tasks:
         m = t["duration"]
-        if t.get("fixed"):                       # finished work has no uncertainty left
+        if t.get("fixed"):  # finished work has no uncertainty left
             spec[t["id"]] = (m, m, m)
             continue
         dlo, dhi = default_range(m)
@@ -46,7 +47,7 @@ def run(tasks, deps, runs=1000, seed=None, deadline_day=None):
         if a in succs and b in succs:
             succs[a].append(b)
 
-    finishes, on_path = [], {i: 0 for i in ids}
+    finishes, on_path = [], dict.fromkeys(ids, 0)
     for _ in range(runs):
         ef, drawn = {}, {}
         for n in order:
@@ -56,11 +57,11 @@ def run(tasks, deps, runs=1000, seed=None, deadline_day=None):
             ef[n] = max((ef[p] for p in preds[n]), default=0) + d
         end = max(ef.values())
         finishes.append(end)
-        ls = {}                                  # backward pass on the same draw
+        ls = {}  # backward pass on the same draw
         for n in reversed(order):
             lf = min((ls[s] for s in succs[n]), default=end)
             ls[n] = lf - drawn[n]
-        for n in ids:                            # every task with no float was on a longest chain
+        for n in ids:  # every task with no float was on a longest chain
             if ls[n] == ef[n] - drawn[n]:
                 on_path[n] += 1
 
@@ -72,15 +73,27 @@ def run(tasks, deps, runs=1000, seed=None, deadline_day=None):
         b = lo_f + ((f - lo_f) // width) * width
         counts[b] = counts.get(b, 0) + 1
     peak = max(counts.values())
-    histogram = [{"lo": b, "hi": b + width - 1, "count": c, "height": max(4, round(100 * c / peak)),
-                  "late": deadline_day is not None and b > deadline_day}
-                 for b, c in sorted(counts.items())]
+    histogram = [
+        {
+            "lo": b,
+            "hi": b + width - 1,
+            "count": c,
+            "height": max(4, round(100 * c / peak)),
+            "late": deadline_day is not None and b > deadline_day,
+        }
+        for b, c in sorted(counts.items())
+    ]
     return {
-        "runs": runs, "min": lo_f, "max": hi_f, "mean": round(sum(finishes) / runs, 1),
-        "p50": _percentile(finishes, 0.5), "p80": _percentile(finishes, 0.8),
+        "runs": runs,
+        "min": lo_f,
+        "max": hi_f,
+        "mean": round(sum(finishes) / runs, 1),
+        "p50": _percentile(finishes, 0.5),
+        "p80": _percentile(finishes, 0.8),
         "p90": _percentile(finishes, 0.9),
-        "on_time_chance": (sum(1 for f in finishes if f <= deadline_day) / runs
-                           if deadline_day is not None else None),
+        "on_time_chance": (
+            sum(1 for f in finishes if f <= deadline_day) / runs if deadline_day is not None else None
+        ),
         "histogram": histogram,
         "criticality": {i: on_path[i] / runs for i in ids},
     }

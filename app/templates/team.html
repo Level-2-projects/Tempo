@@ -4,14 +4,24 @@
 <div class="page-head"><h1>Team</h1>
   <p class="muted">The workload limit is how many days of remaining work a person can carry at once on this project.</p></div>
 <section class="card"><div class="tbl-wrap"><table>
-  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th class="num">Peak load</th><th>Workload limit (days)</th></tr></thead>
+  <thead><tr><th>Name</th><th>Job and duties</th><th>Skills</th><th class="num">Commitment</th><th>Can be replaced by</th><th>Access</th><th class="num">Remaining work</th><th>Workload limit (days)</th><th></th></tr></thead>
   <tbody>{% for m in a.members %}<tr>
-    <td>{{ m.name|raw }}</td><td>{{ m.email|raw }}</td><td>{{ 'Manager' if m.role == 'manager' else 'Team member' }}</td>
+    <td>{{ m.name|raw }}<div class="muted small">{{ m.email|raw }}</div><div class="small">{{ 'Manager' if m.role == 'manager' else 'Team member' }}</div></td>
+    <td>{% if m.job_title %}<b>{{ m.job_title|raw }}</b>{% else %}<span class="muted small">No job title yet</span>{% endif %}{% if m.duties %}<div class="small">{{ m.duties|raw }}</div>{% endif %}</td>
+    <td class="small">{% for s, lvl in a.skill_list.get(m.user_id, []) %}<span class="badge">{{ s|raw }} {{ lvl ~ '/5' if lvl else '?' }}</span> {% else %}<span class="muted">No skills yet</span>{% endfor %}</td>
+    <td class="num"><span class="badge sc-{{ 'hi' if a.scores[m.user_id] >= 75 else 'mid' if a.scores[m.user_id] >= 50 else 'lo' }}">{{ a.scores[m.user_id] }}</span></td>
+    <td class="small">{% if m.backup_user_id and a.names.get(m.backup_user_id) %}{{ a.names[m.backup_user_id]|raw }}
+      {% elif a.backups.get(m.user_id) %}{% for b in a.backups[m.user_id] %}{{ b.name|raw }} ({{ b.coverage }}% match){% if not loop.last %}<br>{% endif %}{% endfor %}
+      {% else %}<span class="muted">Add skills to get suggestions</span>{% endif %}</td>
+    <td class="small">{% if m.role == 'manager' %}Full access{% else %}
+      {{ 'Manage tasks' if m.can_manage_tasks else 'Own tasks only' }}<br>{{ 'Sees whole project' if m.can_view_all else 'My tasks page only' }}<br>{{ 'Sees reports' if m.can_view_reports else 'No reports' }}{% endif %}</td>
     <td class="num">{{ (a.loads.get(m.user_id, 0) if a.loads is defined else 0)|round(1) }}d</td>
     <td>{% if project.my_role == 'manager' %}
       <form class="inline" method="post" action="{{ url_for('views.team_limit', pid=project.id, uid=m.user_id) }}" style="display:flex;gap:8px;max-width:190px">
         <input name="workload_limit" type="number" min="1" value="{{ m.workload_limit }}" aria-label="Workload limit for {{ m.name }}"><button class="btn ghost sm" type="submit">Save</button></form>
-      {% else %}{{ m.workload_limit }}{% endif %}</td></tr>{% endfor %}</tbody></table></div></section>
+      {% else %}{{ m.workload_limit }}{% endif %}</td>
+    <td>{% if project.my_role == 'manager' or m.user_id == g.user.id %}<a class="btn ghost sm" href="{{ url_for('views.member_profile', pid=project.id, uid=m.user_id) }}">Edit profile</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  <p class="hint">Commitment starts at 100. It goes down for late work and up for work finished on time, but only after the manager approves each change.</p></section>
 {% if project.my_role == 'manager' %}
 <section class="card" style="max-width:620px"><h2>Add a teammate</h2>
   <form method="post" action="{{ url_for('views.team_add', pid=project.id) }}" class="row" style="align-items:end">

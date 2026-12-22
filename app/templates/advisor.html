@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ tf("Advisor") }} - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ tf("Suggested solutions for the manager") }}</h1><p class="muted">{{ project.name|raw }}</p></div>
+<section class="card" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}"><ul>{% for text, tid in items %}<li>{{ text|raw }}
+  {% if tid %}<a href="{{ url_for('views.task_edit', tid=tid) }}">{{ tf("Edit the task") }}</a>{% endif %}</li>{% endfor %}</ul></section>
+<form method="post" class="card" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}"><label>{{ tf("Ask about a specific problem (optional)") }}</label>
+  <input name="question" value="{{ question }}"><p class="hint">{{ tf("Member and task names are sent to Google Gemini.") }}</p>
+  <button class="btn">{{ tf("AI suggestions") }}</button>
+  {% if answer %}<ol>{% for s in answer %}<li>{{ s|raw }}</li>{% endfor %}</ol>{% endif %}
+</form>
+{% endblock %}

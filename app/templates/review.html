@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Review - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ task.title|raw }}</h1>
+  <p class="muted">Recorded progress: {{ task.progress }}%</p></div>
+<section class="card">
+  <h2>Acceptance criteria</h2>
+  {% if is_manager %}
+  <form method="post"><label for="criteria">One criterion per line</label>
+    <textarea id="criteria" name="criteria" rows="5">{{ criteria }}</textarea>
+    <button class="btn" name="action" value="criteria">Save criteria</button></form>
+  {% else %}<ul>{% for c in criteria.splitlines() %}<li>{{ c|raw }}</li>{% endfor %}</ul>{% endif %}
+</section>
+<section class="card">
+  <form method="post" enctype="multipart/form-data"><label for="repo_url">Public GitHub repository or Google Drive file link</label>
+    <input id="repo_url" name="repo_url" type="url" placeholder="https://github.com/owner/repo">
+    <label for="work_file">{{ tf("or upload a file from your computer (PDF, Word, a zip of the project, or a code file)") }}</label>
+    <input id="work_file" name="work_file" type="file">
+    <p class="hint">If an AI key is set, file contents are sent to Google Gemini.</p>
+    <button class="btn" name="action" value="submit">Analyze</button></form>
+</section>
+{% for r in history %}
+<section class="card">
+  <h2>Estimate: {{ r.estimate }}% <span class="muted small">{{ r.state }} &middot; {{ r.result.method }}</span></h2>
+  <p class="muted small">{{ r.repo_url|raw }} &middot; {{ r.created_at }}</p>
+  {% if (r.claimed - r.estimate)|abs > 20 %}<p><b>Check this: the member reported {{ r.claimed }}%.</b></p>{% endif %}
+  <ul>{% for i in r.result['items'] %}<li><b>{{ i.status }}</b>: {{ i.criterion|raw }} <span class="muted small">{{ i.evidence|raw }}</span></li>{% endfor %}</ul>
+  <p>{{ r.result.summary|raw }}</p>
+  {% if is_manager and r.state == 'pending' %}
+  <form method="post"><input type="hidden" name="review_id" value="{{ r.id }}">
+    <label>Approved progress (%)</label><input name="progress" type="number" min="0" max="100" value="{{ r.estimate }}">
+    <button class="btn" name="action" value="approve">Approve</button>
+    <button class="btn ghost" name="action" value="reject">Reject</button></form>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

@@ -3,6 +3,7 @@
 Each test pins down one behaviour that used to be wrong, so I notice straight
 away if it breaks again. Run with:  python -m pytest tests/test_regressions.py -v
 """
+
 import os
 import re
 import tempfile
@@ -12,8 +13,14 @@ from app import create_app
 
 
 def make_client():
-    app = create_app({"TESTING": True, "SECRET_KEY": "t", "CSRF_ENABLED": False,
-                      "DATABASE": os.path.join(tempfile.mkdtemp(), "t.sqlite")})
+    app = create_app(
+        {
+            "TESTING": True,
+            "SECRET_KEY": "t",
+            "CSRF_ENABLED": False,
+            "DATABASE": os.path.join(tempfile.mkdtemp(), "t.sqlite"),
+        }
+    )
     return app.test_client()
 
 
@@ -33,6 +40,7 @@ def text(r):
 
 def chart(page):
     import json
+
     m = re.search(r'<script type="application/json" id="chart-data">(.*?)</script>', page, re.S)
     return json.loads(m.group(1))
 
@@ -43,8 +51,10 @@ def test_criticality_counts_every_task_on_the_longest_path():
     c = make_client()
     pid = setup(c, deadline="2026-12-10")
     for t in ("X", "Y"):
-        c.post(f"/projects/{pid}/tasks/add",
-               data={"title": t, "duration": "5", "optimistic": "5", "pessimistic": "5"})
+        c.post(
+            f"/projects/{pid}/tasks/add",
+            data={"title": t, "duration": "5", "optimistic": "5", "pessimistic": "5"},
+        )
     page = text(c.get(f"/projects/{pid}/simulator"))
     crit = dict(re.findall(r"<li><span>(.*?)</span><span class=\"muted\">(\d+)% of runs", page))
     assert crit["X"] == "100"
@@ -74,17 +84,24 @@ def test_cancelled_predecessor_frees_its_successor():
     c.post(f"/projects/{pid}/tasks/add", data={"title": "Pre", "duration": "3"})
     c.post(f"/projects/{pid}/tasks/add", data={"title": "Post", "duration": "2"})
     c.post(f"/projects/{pid}/dependencies/add", data={"predecessor_id": 1, "successor_id": 2})
-    c.post("/tasks/1/edit", data={"title": "Pre", "duration": "3", "priority": "Medium",
-                                  "status": "Cancelled", "progress": "0"})
+    c.post(
+        "/tasks/1/edit",
+        data={"title": "Pre", "duration": "3", "priority": "Medium", "status": "Cancelled", "progress": "0"},
+    )
     page = text(c.get(f"/projects/{pid}/tasks"))
-    post = [t for t in chart(text(c.get(f"/projects/{pid}/schedule")))["tasks"] if t["title"] == "Post"][0]
+    post = next(t for t in chart(text(c.get(f"/projects/{pid}/schedule")))["tasks"] if t["title"] == "Post")
     assert post["es"] == 0, "cancelled work must not hold its successor back"
     assert "no longer applies" in page, "the link is shown as if it still applied"
     row = re.search(r"<td>Post[\s<].*?</tr>", page, re.S).group(0)
     assert "Pre" not in row, "the Waits for column still lists the cancelled task"
     c.post(f"/projects/{pid}/tasks/add", data={"title": "Third", "duration": "1"})
-    r = text(c.post(f"/projects/{pid}/dependencies/add",
-                    data={"predecessor_id": 1, "successor_id": 3}, follow_redirects=True))
+    r = text(
+        c.post(
+            f"/projects/{pid}/dependencies/add",
+            data={"predecessor_id": 1, "successor_id": 3},
+            follow_redirects=True,
+        )
+    )
     assert "Cancelled tasks can" in r and "part of a dependency" in r
 
 
@@ -130,7 +147,7 @@ def test_overload_counts_concurrent_work_not_total_work():
 def test_reassignment_never_moves_a_task_with_no_slack():
     """Only tasks with float can move, and the numbers should be the loads after the move."""
     c = make_client()
-    pid = setup(c)                       # Boss is user 1
+    pid = setup(c)  # Boss is user 1
     mate = c.application.test_client()
     mate.post("/register", data={"name": "Mate", "email": "mate@x.com", "password": "secret1"})
     c.post(f"/projects/{pid}/team/add", data={"email": "mate@x.com", "workload_limit": "10"})
@@ -176,8 +193,9 @@ def test_csv_neutralises_formula_prefixes():
     c.post(f"/projects/{pid}/tasks/add", data={"title": '=HYPERLINK("http://x","c")', "duration": "2"})
     csv = c.get(f"/projects/{pid}/report.csv").get_data(as_text=True)
     cells = [ln.split(",")[0] for ln in csv.splitlines()[1:]]
-    assert not any(cell.lstrip('"').startswith(("=", "+", "-", "@")) for cell in cells), \
+    assert not any(cell.lstrip('"').startswith(("=", "+", "-", "@")) for cell in cells), (
         "a task title starting with = reaches Excel as a formula"
+    )
 
 
 # my tasks
@@ -185,12 +203,12 @@ def test_due_today_only_lists_work_due_today():
     """A task that finishes in three weeks is not due today."""
     c = make_client()
     pid = setup(c, start=date.today().isoformat())
-    c.post(f"/projects/{pid}/tasks/add", data={"title": "three weeks", "duration": "15",
-                                              "assignee_id": "1"})
+    c.post(f"/projects/{pid}/tasks/add", data={"title": "three weeks", "duration": "15", "assignee_id": "1"})
     page = text(c.get("/my-tasks"))
     block = re.search(r"Due today</h2>.*?(?=<div class=\"sec-h|\Z)", page, re.S)
-    assert block is None or "three weeks" not in block.group(0), \
+    assert block is None or "three weeks" not in block.group(0), (
         "a task due in three weeks is filed under 'Due today'"
+    )
 
 
 # arabic
@@ -203,5 +221,6 @@ def test_arabic_translates_risk_levels_and_page_titles():
     dash = text(c.get(f"/projects/{pid}"))
     assert ">High " not in dash, "risk badges stay English inside the Arabic table"
     edit = text(c.get("/tasks/1/edit"))
-    assert "Edit task" not in edit.split("<title>")[1].split("</title>")[0], \
+    assert "Edit task" not in edit.split("<title>")[1].split("</title>")[0], (
         "the page title stays English in Arabic"
+    )

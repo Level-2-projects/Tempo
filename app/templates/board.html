@@ -3,6 +3,21 @@
 {% block content %}
 <div class="page-head"><h1>Board</h1>
   <p class="muted">Drag cards between columns to update status.</p></div>
+
+<details class="card panel kb-help" id="kb-help" open>
+  <summary>What is this board?</summary>
+  <div>
+    <p>The board is your project on one screen. Every task is a card, and each column is a stage. When work moves forward, move its card to the next column. That is the only thing you need to do.</p>
+    <ul class="kb-steps">
+      <li><b>To Do</b><span>Not started yet.</span></li>
+      <li><b>In Progress</b><span>Someone is working on it now.</span></li>
+      <li><b>Blocked</b><span>Stuck: waiting for something or someone.</span></li>
+      <li><b>Completed</b><span>Finished. Tempo records the date to judge if it was on time.</span></li>
+    </ul>
+    <p class="hint">Drag a card, or use the small menu on the card (it also works on a phone). You can only move your own tasks unless the manager gave you more access. A red edge means the task is critical: a delay moves the finish date. An amber edge means it is nearly critical. A red "Late" tag means the task is past its due date.</p>
+  </div>
+</details>
+
 <label class="toggle"><input type="checkbox" id="only-mine"> Only my tasks</label>
 <div class="board">
 {% for st in columns %}
@@ -10,12 +25,14 @@
   <header><h2>{{ st }}</h2><span class="cnt">{{ a.tasks|selectattr('status','equalto',st)|list|length }}</span></header>
   <div class="kc-list">
   {% for t in a.tasks|sort(attribute='es') if t.status == st %}
-    {% set can = project.my_role == 'manager' or t.assignee_id == g.user.id %}
+    {% set can = perm(project, 'manage_tasks') or t.assignee_id == g.user.id %}
+    {% set late_days = (today - t.due).days if st != 'Completed' and t.due < today else 0 %}
     <article class="kc {{ 'crit' if t.critical else 'near' if t.near }}{{ ' done' if st == 'Completed' }}" {% if can %}draggable="true"{% endif %}
              data-move="{{ url_for('views.task_move', tid=t.id) }}" data-mine="{{ 1 if t.assignee_id == g.user.id else 0 }}">
       <h3>{{ t.title|raw }}</h3>
-      <div class="kc-tags"><span class="badge p-{{ t.priority|lower }}">{{ t.priority }}</span>{% if t.critical %}<span class="badge b-critical">Critical</span>{% elif t.near %}<span class="badge b-near">Near-critical</span>{% endif %}</div>
-      <p class="muted small">{{ t.start_date.strftime('%d %b') }} &rarr; {{ t.finish_date.strftime('%d %b') }}</p>
+      <div class="kc-tags"><span class="badge p-{{ t.priority|lower }}">{{ t.priority }}</span>{% if t.critical %}<span class="badge b-critical">Critical</span>{% elif t.near %}<span class="badge b-near">Near-critical</span>{% endif %}{% if late_days %}<span class="badge b-late">Late</span>{% endif %}{% if t.skill %}<span class="badge">{{ t.skill|raw }}</span>{% endif %}</div>
+      <p class="muted small">{{ t.start_date.strftime('%d %b') }} &ndash; {{ t.finish_date.strftime('%d %b') }}</p>
+      <p class="muted small">Due {{ t.due.strftime('%d %b') }}</p>
       <div class="mt-prog"><div class="bar"><i style="width:{{ t.progress }}%"></i></div><span class="num small pct">{{ t.progress }}%</span></div>
       <footer>
         <span class="who-s">{% if t.assignee_name %}<span class="av-s">{{ t.assignee_name[:1]|upper }}</span>{{ t.assignee_name|raw }}{% else %}<span class="muted small">Unassigned</span>{% endif %}</span>
@@ -30,4 +47,5 @@
 <span id="msg-saved" hidden>Saved</span><span id="msg-denied" hidden>You can only move your own tasks.</span><span id="msg-error" hidden>Could not save. Try again.</span>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='board.js') }}"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='board.js') }}"></script>
+<script>(()=>{const h=document.getElementById("kb-help");try{if(localStorage.getItem("tempo-kb-help")==="closed")h.removeAttribute("open");h.addEventListener("toggle",()=>localStorage.setItem("tempo-kb-help",h.open?"open":"closed"))}catch(e){}})();</script>{% endblock %}

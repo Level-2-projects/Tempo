@@ -1,0 +1,68 @@
+@startuml tempo-architecture
+skinparam shadowing false
+skinparam componentStyle rectangle
+title Tempo — layers as they exist in the code
+
+package "Presentation" {
+  [templates/*.html\nJinja] as TPL
+  [static/*.js\ncharts, board, motion] as JS
+}
+
+package "Controllers (Flask)" {
+  [auth.py\nregister, login, logout] as AUTH
+  [views.py\n32 routes] as VIEWS
+  [i18n.py\nEN / AR filter] as I18N
+}
+
+package "Domain services (pure Python)" {
+  [cpm] as CPM
+  [workdays] as WD
+  [bottleneck] as BN
+  [simulation] as SIM
+  [montecarlo] as MC
+  [risk] as RK
+  [reassign] as RA
+  [performance] as PF
+  [notify] as NT
+  [planner] as PL
+}
+
+package "Data access" {
+  [db.py\nget_db, schema, migrations] as DB
+  [mysql_compat.py\nAdapter for MySQL] as MY
+}
+
+database "SQLite\ninstance/tempo.sqlite" as SQL
+database "MySQL\n(when TEMPO_MYSQL_HOST)" as MSQL
+
+JS --> VIEWS : fetch / POST
+TPL --> I18N
+VIEWS --> TPL
+VIEWS --> CPM
+VIEWS --> BN
+VIEWS --> SIM
+VIEWS --> MC
+VIEWS --> RK
+VIEWS --> RA
+VIEWS --> PF
+VIEWS --> NT
+VIEWS --> PL
+VIEWS --> DB : SQL (62 calls)
+DB --> MY : when MySQL is configured
+DB --> SQL
+MY --> MSQL
+
+note bottom of VIEWS
+  Known gap: the SQL lives in the controllers.
+  There is no repository layer between views.py
+  and db.py, so this is MVC + a service layer,
+  not the 3-tier Controller/Service/Repository
+  shape the lab example draws.
+end note
+
+note bottom of NT
+  notify/ is pure: it builds messages and
+  returns dicts. mail_queue.py stores them
+  in email_log and sends them once.
+end note
+@enduml

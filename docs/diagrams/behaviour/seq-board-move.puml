@@ -1,0 +1,30 @@
+@startuml tempo-seq-board-move
+skinparam shadowing false
+title US-14 Move a Task on the Kanban Board — POST /tasks/{tid}/move
+
+actor "Team Member" as M
+participant "board.js" as B
+participant "views.task_move()" as V
+participant "views.can_update_task()" as P
+participant "get_db()\n(tasks)" as DB
+
+M -> B : drag the card to another column
+B -> V : POST /tasks/3/move {status}
+V -> V : _task_or_404(tid)
+V -> P : can_update_task(project, task)
+P --> V : allowed or not
+
+alt not the owner and not a manager
+  V --> B : 403
+  B --> M : the card returns to its column
+else status not in BOARD_COLUMNS
+  V --> B : 400
+  B --> M : the card returns to its column
+else allowed
+  V -> V : progress = 100 if Completed,\n0 if back to To Do, 90 otherwise
+  V -> DB : UPDATE tasks SET status, progress, completed_at
+  DB --> V : row updated
+  V --> B : 200 {ok, status, progress}
+  B --> M : the card stays in the new column
+end
+@enduml

@@ -1,5 +1,8 @@
 """Workload bottleneck detection: remaining work per member vs. their limit."""
-INACTIVE = ("Completed", "Cancelled")
+
+from ..constants import CANCELLED, COMPLETED
+
+INACTIVE = (COMPLETED, CANCELLED)
 
 
 def remaining_work(task):
@@ -39,6 +42,7 @@ def detect(tasks, limits):
     for uid, load in member_loads(tasks).items():
         limit = limits.get(uid)
         if limit is not None and load > limit:
-            out.append({"user_id": uid, "load": round(load, 1), "limit": limit,
-                        "excess": round(load - limit, 1)})
+            out.append(
+                {"user_id": uid, "load": round(load, 1), "limit": limit, "excess": round(load - limit, 1)}
+            )
     return sorted(out, key=lambda r: -r["excess"])

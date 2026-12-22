@@ -1,14 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Create account - Tempo{% endblock %}
 {% block content %}
-<h1>Create your account</h1>
-<p class="muted">One account works across all your team's projects.</p>
-<form method="post" class="card auth-card">
-  <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" required autofocus></div>
-  <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
-  <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="6" required>
-    <div class="hint">At least 6 characters.</div></div>
-  <button class="btn" type="submit">Create account</button>
-</form>
-<p class="muted small">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+<div class="auth-shell">
+  <div class="auth-split">
+    {% include "_auth_brand.html" %}
+    <section class="auth-panel">
+      <a class="auth-logo" href="{{ url_for('views.projects') }}">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="5.5" cy="17" r="1.8" fill="#1D9E75"/><circle cx="11" cy="13" r="2.7" fill="#2DD4BF"/><circle cx="17.5" cy="8" r="3.6" fill="#5EEAD4"/></svg>Tempo
+      </a>
+      {% include "_flashes.html" %}
+      <form method="post" class="auth-form" aria-label="Create your account">
+        <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" required autofocus></div>
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="6" required>
+          <div class="hint">At least 6 characters.</div></div>
+        <button class="btn" type="submit">Create account</button>
+      </form>
+      <p class="auth-alt">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+    </section>
+  </div>
+</div>
 {% endblock %}

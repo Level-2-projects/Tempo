@@ -2,8 +2,7 @@ import functools
 import re
 import sqlite3
 
-from flask import (Blueprint, flash, g, redirect, render_template, request,
-                   session, url_for)
+from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .db import get_db
@@ -26,6 +25,7 @@ def login_required(view):
         if g.user is None:
             return redirect(url_for("auth.login"))
         return view(**kwargs)
+
     return wrapped
 
 
@@ -45,8 +45,10 @@ def register():
         if error is None:
             try:
                 db = get_db()
-                db.execute("INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
-                           (name, email, generate_password_hash(password)))
+                db.execute(
+                    "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                    (name, email, generate_password_hash(password)),
+                )
                 db.commit()
             except sqlite3.IntegrityError:
                 error = "That email is already registered. Sign in instead."
@@ -69,7 +71,7 @@ def login():
             lang = session.get("lang")
             session.clear()
             if lang:
-                session["lang"] = lang   # keep the chosen language across sign-in
+                session["lang"] = lang  # keep the chosen language across sign-in
             session["user_id"] = user["id"]
             return redirect(url_for("views.projects"))
     return render_template("login.html", project=None)

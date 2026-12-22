@@ -19,7 +19,7 @@
   {% if result %}
   <div class="compare">
     <div><span class="muted small">Current forecast</span><b>Day {{ result.original_finish }}</b><span class="small">{{ a.forecast_finish|d }}</span></div>
-    <div class="after"><span class="muted small">With the delay</span><b>Day {{ result.simulated_finish }}{% if result.impact_days > 0 %} (+{{ result.impact_days }}){% endif %}</b><span class="small">{{ result.simulated_finish_date|d }}</span></div>
+    <div class="after"><span class="muted small">With the delay</span><b>Day {{ result.simulated_finish }}{% if result.impact_days > 0 %} <bdi class="ratio">(+{{ result.impact_days }})</bdi>{% endif %}</b><span class="small">{{ result.simulated_finish_date|d }}</span></div>
   </div>
   <p>
     {% if result.absorbed %}<strong>The delay is absorbed.</strong> It fits inside the slack, so the finish date doesn't move.

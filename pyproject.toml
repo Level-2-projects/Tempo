@@ -1,0 +1,29 @@
+[project]
+name = "tempo"
+version = "1.1.0"
+description = "Smart project planning and delay prevention: CPM, bottlenecks, delay simulation."
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+src = ["app", "tests"]
+extend-exclude = ["instance", "docs", "audit", "out"]
+
+[tool.ruff.lint]
+# E/F are the classic errors and pyflakes checks; the rest are the clean-code rules the lab uses.
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PIE", "RUF"]
+ignore = [
+  "E501",  # a long line is sometimes clearer than a wrapped Arabic sentence; format keeps the rest tidy
+  "RUF001", "RUF002", "RUF003",  # Arabic punctuation inside strings is intentional
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]  # assert False is clearer than pytest.fail in a couple of places
+
+[tool.ruff.format]
+quote-style = "double"
+line-ending = "lf"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

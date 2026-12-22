@@ -1,12 +1,21 @@
 {% extends "base.html" %}
 {% block title %}Sign in - Tempo{% endblock %}
 {% block content %}
-<h1>Tempo</h1>
-<p class="muted">See which delay will hurt your deadline before it happens.</p>
-<form method="post" class="card auth-card">
-  <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required autofocus></div>
-  <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
-  <button class="btn" type="submit">Sign in</button>
-</form>
-<p class="muted small">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+<div class="auth-shell">
+  <div class="auth-split">
+    {% include "_auth_brand.html" %}
+    <section class="auth-panel">
+      <a class="auth-logo" href="{{ url_for('views.projects') }}">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="5.5" cy="17" r="1.8" fill="#1D9E75"/><circle cx="11" cy="13" r="2.7" fill="#2DD4BF"/><circle cx="17.5" cy="8" r="3.6" fill="#5EEAD4"/></svg>Tempo
+      </a>
+      {% include "_flashes.html" %}
+      <form method="post" class="auth-form" aria-label="Sign in">
+        <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required autofocus></div>
+        <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+        <button class="btn" type="submit">Sign in</button>
+      </form>
+      <p class="auth-alt">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+    </section>
+  </div>
+</div>
 {% endblock %}

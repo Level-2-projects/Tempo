@@ -1,4 +1,5 @@
 """Critical Path Method on a DAG of tasks (pure Python, no Flask/DB)."""
+
 from collections import defaultdict, deque
 
 
@@ -7,7 +8,7 @@ class CycleError(ValueError):
 
 
 def topological_order(ids, deps):
-    succ, indeg = defaultdict(list), {i: 0 for i in ids}
+    succ, indeg = defaultdict(list), dict.fromkeys(ids, 0)
     for a, b in deps:
         if a in indeg and b in indeg:
             succ[a].append(b)
@@ -44,21 +45,28 @@ def compute_schedule(durations, deps, near_threshold=2):
             succs[a].append(b)
 
     es, ef = {}, {}
-    for n in order:                                    # forward pass
+    for n in order:  # forward pass
         es[n] = max((ef[p] for p in preds[n]), default=0)
         ef[n] = es[n] + durations[n]
     total = max(ef.values())
 
     ls, lf = {}, {}
-    for n in reversed(order):                          # backward pass
+    for n in reversed(order):  # backward pass
         lf[n] = min((ls[s] for s in succs[n]), default=total)
         ls[n] = lf[n] - durations[n]
 
     tasks = {}
     for n in ids:
         slack = ls[n] - es[n]
-        tasks[n] = {"es": es[n], "ef": ef[n], "ls": ls[n], "lf": lf[n], "slack": slack,
-                    "critical": slack == 0, "near": 0 < slack <= near_threshold}
+        tasks[n] = {
+            "es": es[n],
+            "ef": ef[n],
+            "ls": ls[n],
+            "lf": lf[n],
+            "slack": slack,
+            "critical": slack == 0,
+            "near": 0 < slack <= near_threshold,
+        }
     critical = sorted((n for n in ids if tasks[n]["critical"]), key=lambda n: (es[n], n))
     return {"tasks": tasks, "duration": total, "critical_path": critical, "order": order}
 
@@ -87,7 +95,7 @@ def find_path(deps, src, dst):
             continue
         seen.add(node)
         for m in succ[node]:
-            stack.append((m, path + [m]))
+            stack.append((m, [*path, m]))
     return None
 
 

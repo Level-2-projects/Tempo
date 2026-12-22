@@ -2,14 +2,17 @@
 {% from "_macros.html" import status_badge, task_fields %}
 {% block title %}Tasks - {{ project.name }}{% endblock %}
 {% block content %}
+{% if project.my_role == 'manager' %}<p><a class="btn" href="{{ url_for('planner.plan', pid=project.id) }}">{{ tf("Suggest a plan") }}</a>
+<a class="btn ghost" href="{{ url_for('planner.advisor', pid=project.id) }}">{{ tf("Solutions for the manager") }}</a></p>{% endif %}
 <div class="page-head"><h1>Tasks and dependencies</h1>
   <p class="muted">Add what needs doing, say what has to finish first, and Tempo works out the rest.</p></div>
 
-{% if project.my_role == 'manager' %}
+{% if perm(project,'manage_tasks') %}
 <details class="panel card" {% if a.all_tasks|length == 0 %}open{% endif %}>
   <summary>Add a task</summary>
   <div><form method="post" action="{{ url_for('views.task_add', pid=project.id) }}">
     {{ task_fields(none, a.members, priorities, statuses) }}
+    <datalist id="skill-list">{% for n in a.skill_names %}<option value="{{ n }}">{% endfor %}</datalist>
     <button class="btn" type="submit">Add task</button></form></div>
 </details>
 {% endif %}
@@ -35,13 +38,13 @@
         <td class="small">{% for d in a.dep_rows if d.successor_id == t.id and d.active %}{{ d.pred_title|raw }}{% if not loop.last %}, {% endif %}{% else %}<span class="muted">Nothing</span>{% endfor %}</td>
         <td class="num">{% if t.risk is defined %}<span class="badge r-{{ t.risk_level }}">{{ t.risk }}</span>{% else %}-{% endif %}</td>
         <td style="white-space:nowrap">
-          {% if project.my_role == 'manager' or t.assignee_id == g.user.id %}<a class="btn ghost sm" href="{{ url_for('views.task_edit', tid=t.id) }}">{{ 'Edit' if project.my_role == 'manager' else 'Update progress' }}</a>{% endif %}
-          {% if project.my_role == 'manager' %}
-          <form class="inline" method="post" action="{{ url_for('views.task_delete', tid=t.id) }}" onsubmit="return confirm('Delete this task and its dependency links?')"><button class="btn danger sm" type="submit">Delete</button></form>
+          {% if perm(project,'manage_tasks') or t.assignee_id == g.user.id %}<a class="btn ghost sm" href="{{ url_for('views.task_edit', tid=t.id) }}">{{ 'Edit' if perm(project,'manage_tasks') else 'Update progress' }}</a>{% endif %}
+          {% if perm(project,'manage_tasks') %}
+          <form class="inline" method="post" action="{{ url_for('views.task_delete', tid=t.id) }}" data-confirm="Delete this task and its dependency links?"><button class="btn danger sm" type="submit">Delete</button></form>
           {% endif %}</td></tr>
     {% endfor %}</tbody></table></div>
   {% else %}
-  <div class="empty">No tasks yet. {% if project.my_role == 'manager' %}Use "Add a task" above to start.{% endif %}</div>
+  <div class="empty">No tasks yet. {% if perm(project,'manage_tasks') %}Use "Add a task" above to start.{% endif %}</div>
   {% endif %}
 </section>
 
@@ -50,9 +53,9 @@
   <h2>Dependencies</h2>
   {% if a.dep_rows %}<ul class="crit-list" style="margin-bottom:14px">{% for d in a.dep_rows %}
     <li{% if not d.active %} class="muted"{% endif %}><span>{{ d.succ_title|raw }} <span class="muted">waits for</span> {{ d.pred_title|raw }}</span>{% if not d.active %} <span class="small">(no longer applies: the task is cancelled)</span>{% endif %}
-      {% if project.my_role == 'manager' %}<form class="inline" method="post" action="{{ url_for('views.dependency_delete', did=d.id) }}"><button class="btn ghost sm" type="submit">Remove</button></form>{% endif %}</li>
+      {% if perm(project,'manage_tasks') %}<form class="inline" method="post" action="{{ url_for('views.dependency_delete', did=d.id) }}"><button class="btn ghost sm" type="submit">Remove</button></form>{% endif %}</li>
   {% endfor %}</ul>{% else %}<p class="muted">No dependencies yet, so every task could start on day 1.</p>{% endif %}
-  {% if project.my_role == 'manager' %}
+  {% if perm(project,'manage_tasks') %}
   <form method="post" action="{{ url_for('views.dependency_add', pid=project.id) }}" class="row" style="align-items:end">
     <div><label for="successor_id">This task</label><select id="successor_id" name="successor_id">{% for t in a.all_tasks if t.status != 'Cancelled' %}<option value="{{ t.id }}">{{ t.title|raw }}</option>{% endfor %}</select></div>
     <div><label for="predecessor_id">can only start after</label><select id="predecessor_id" name="predecessor_id">{% for t in a.all_tasks if t.status != 'Cancelled' %}<option value="{{ t.id }}">{{ t.title|raw }}</option>{% endfor %}</select></div>
@@ -72,5 +75,8 @@
   });
   s.addEventListener("change", apply); q.addEventListener("input", apply);
 })();
+document.querySelectorAll("form[data-confirm]").forEach((f) => {
+  f.addEventListener("submit", (e) => { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
+});
 </script>
 {% endblock %}

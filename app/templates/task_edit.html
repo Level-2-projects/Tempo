@@ -5,7 +5,7 @@
 <div class="page-head"><h1>{{ task.title|raw }}</h1>
   <p class="muted">{{ 'Change anything about this task.' if is_manager else 'Report how this task is going.' }}</p></div>
 <form method="post" class="card" style="max-width:720px">
-  {% if is_manager %}{{ task_fields(task, members, priorities, statuses) }}
+  {% if is_manager %}{{ task_fields(task, members, priorities, statuses) }}<datalist id="skill-list">{% for n in skill_names %}<option value="{{ n }}">{% endfor %}</datalist>
   {% else %}
   <div class="row">
     <div><label for="status">Status</label><select id="status" name="status">{% for s in statuses %}<option {% if task.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
@@ -16,5 +16,6 @@
   {% endif %}
   <button class="btn" type="submit">Save changes</button>
   <a class="btn ghost" href="{{ url_for('views.tasks', pid=project.id) }}">Cancel</a>
+  <a class="btn ghost" href="{{ url_for('reviews.task_review', tid=task.id) }}">Review work</a>
 </form>
 {% endblock %}

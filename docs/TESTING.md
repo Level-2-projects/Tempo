@@ -52,3 +52,6 @@ The purpose of testing is to verify that **Tempo** fulfills all user stories (`U
 
 ## 5. Testing Status
 Automated tests live in `tests/test_cpm.py` (algorithms) and `tests/test_app.py` (routes, validation, permissions). Run `pytest` (or `python run_tests.py`). Last run: 40 passed, 0 failed. `test_regressions.py` holds one test per bug fixed in the scheduler.
+
+## Running the tests on MySQL
+By default the tests use a temporary SQLite file. To run them on MySQL, set `TEMPO_MYSQL_HOST` (and `_USER`, `_PASSWORD`), `TEMPO_MYSQL_TEST=1` and `TEMPO_MYSQL_DB=tempo_test`. The database is dropped before every test; a name without `test` in it is refused. `pytest` and `python run_tests.py` both behave this way.

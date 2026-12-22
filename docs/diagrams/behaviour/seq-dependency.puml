@@ -1,0 +1,36 @@
+@startuml tempo-seq-dependency
+skinparam shadowing false
+title US-06 Manage Task Dependencies — POST /projects/{pid}/dependencies/add
+
+actor "Project Manager" as PM
+participant "tasks.html" as UI
+participant "views.dependency_add()" as V
+participant "cpm.would_create_cycle()" as C
+participant "get_db()\n(tasks, dependencies)" as DB
+
+PM -> UI : pick predecessor and successor
+UI -> V : POST /projects/1/dependencies/add
+V -> DB : SELECT id, title, status FROM tasks WHERE project_id = ?
+DB --> V : tasks of this project
+
+alt a task is not in this project
+  V --> UI : flash("Both tasks must belong to this project.")
+else predecessor == successor
+  V --> UI : flash("A task can't depend on itself.")
+else either task is Cancelled
+  V --> UI : flash("Cancelled tasks can't be part of a dependency.")
+else the same link already exists
+  V --> UI : flash("That dependency already exists.")
+else new link
+  V -> C : would_create_cycle(existing, pred, succ)
+  alt the link would close a loop
+    C --> V : the loop path
+    V --> UI : flash("Circular dependency: ...")
+  else acyclic
+    C --> V : None
+    V -> DB : INSERT INTO dependencies (project_id, predecessor_id, successor_id)
+    DB --> V : row inserted
+    V --> UI : flash("\"B\" now waits for \"A\".")
+  end
+end
+@enduml

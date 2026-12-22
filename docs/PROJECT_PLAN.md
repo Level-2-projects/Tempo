@@ -2,7 +2,7 @@
 
 ## Phase 1: Requirements Analysis (Completed)
 - Define the project problem and target users.
-- Define functional and non-functional requirements (`REQUIREMENTS.md`).
+- Define functional and non-functional requirements (`docs/requirements.md`).
 - Synchronize `EPIC-01` – `EPIC-04` and `US-01` – `US-12` with GitHub Issues.
 
 ## Phase 2: System Design (Documentation Complete — Figma Prototype Pending)

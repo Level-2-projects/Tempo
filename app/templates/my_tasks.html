@@ -4,9 +4,10 @@
 <article class="mt {{ kind }}">
   <div class="mt-main">
     <h3>{{ t.title|raw }}{% if t.critical and kind != 'done' %} <span class="badge b-critical" title="A delay here moves the deadline">Critical</span>{% endif %}</h3>
-    <p class="muted small"><a href="{{ url_for('views.dashboard', pid=t.project_id) }}">{{ t.project_name|raw }}</a> &middot; {{ t.start_date|d }} &rarr; {{ t.finish_date|d }}</p>
+    <p class="muted small"><a href="{{ url_for('views.dashboard', pid=t.project_id) }}">{{ t.project_name|raw }}</a> &middot; {{ t.start_date|d }} &ndash; {{ t.finish_date|d }}</p>
     <div class="mt-prog"><div class="bar"><i style="width:{{ t.progress }}%"></i></div><span class="num small">{{ t.progress }}%</span></div>
   </div>
+  <a class="small" href="{{ url_for('reviews.task_review', tid=t.id) }}">Submit work</a>
   {% if kind != 'done' %}
   <form class="mt-actions" method="post" action="{{ url_for('views.task_quick', tid=t.id) }}">
     {% if t.status in ('To Do', 'Blocked') %}<button class="btn ghost sm" name="action" value="start">Start now</button>{% endif %}

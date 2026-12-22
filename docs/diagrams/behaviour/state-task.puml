@@ -1,0 +1,29 @@
+@startuml tempo-task-state
+skinparam shadowing false
+
+[*] --> ToDo : create task
+ToDo --> InProgress : start task\n[the assignee may work on it]
+InProgress --> Blocked : blocker found
+Blocked --> InProgress : blocker cleared
+InProgress --> Completed : finish task\n[progress becomes 100]
+ToDo --> Completed : move card to Done
+Completed --> InProgress : reopen task\n[progress drops to 90]
+Completed --> ToDo : move card back to the backlog\n[progress drops to 0]
+ToDo --> Cancelled : cancel task
+InProgress --> Cancelled : cancel task
+Blocked --> Cancelled : cancel task
+Cancelled --> [*] : leaves the schedule
+Completed --> [*] : done
+
+note right of Cancelled
+  A cancelled task is dropped from
+  the CPM schedule and from every
+  dependency that points at it.
+end note
+
+note bottom of Completed
+  Completed is not final in Tempo: a manager
+  can reopen finished work, or drag the card
+  back to the backlog, and progress resets.
+end note
+@enduml

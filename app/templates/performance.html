@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Performance - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Performance</h1>
+  <p class="muted">{{ 'Commitment points show who delivers on time. Tempo only suggests changes; nothing counts until you approve it.' if is_manager else 'Your commitment points for this project. The manager approves every change.' }}</p></div>
+
+<section class="card"><h2>Commitment points</h2>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Name</th><th>Job</th><th class="num">Points</th><th>Rating</th><th class="num">Waiting for approval</th></tr></thead>
+    <tbody>{% for r in rows %}<tr><td>{{ r.name|raw }}</td>
+      <td class="small">{{ (r.job_title or '-')|raw }}</td>
+      <td class="num"><span class="badge sc-{{ 'hi' if r.score >= 75 else 'mid' if r.score >= 50 else 'lo' }}">{{ r.score }}</span></td>
+      <td>{{ r.label }}</td>
+      <td class="num">{{ '%+d'|format(r.pending) if r.pending else '-' }}</td></tr>{% endfor %}</tbody></table></div>
+  <p class="hint">Everyone starts at 100. Late work costs points (more for high priority and critical tasks, up to 20 per task). Finishing on time earns a few back. The score stays between 0 and 100.</p></section>
+
+{% if is_manager and late_work %}
+<section class="card"><h2>Late work to hand over</h2>
+  <p class="muted">These tasks are past their due date. Tempo ranks the people who can take over by skill, commitment points and free time. The new owner gets a fresh due date, so they are not blamed for the delay.</p>
+  {% for w in late_work %}
+  <div class="rec"><strong>{{ w.task.title|raw }}</strong>
+    <span class="chips"><span class="muted small">{{ w.task.assignee_name|raw }}</span><span class="muted small">{{ w.days_late }} working day(s) late</span>{% if w.task.skill %}<span class="muted small">Needs {{ w.task.skill }}</span>{% endif %}</span>
+    {% if w.options %}
+    <ul class="opts">{% for o in w.options %}<li>
+      <form method="post" action="{{ url_for('views.reassign_apply', pid=project.id) }}" class="inline">
+        <input type="hidden" name="task_id" value="{{ w.task.id }}"><input type="hidden" name="to_id" value="{{ o.user_id }}">
+        <input type="hidden" name="late" value="1"><input type="hidden" name="next" value="performance">
+        <b>{{ o.name|raw }}</b>
+        <span class="chips">{% if w.task.skill %}<span class="muted small">Skill {{ o.level }}/5</span>{% endif %}<span class="muted small">{{ o.points }} points</span><span class="muted small">{{ o.spare }}d free</span>{% if not o.fits %}<span class="badge b-late">Not enough free time</span>{% endif %}</span>
+        <button class="btn sm" type="submit" name="action" value="accept">Hand over</button></form></li>{% endfor %}</ul>
+    {% else %}<p class="muted small">Nobody else on the team can take this one.</p>{% endif %}
+  </div>{% endfor %}
+</section>
+{% endif %}
+
+<section class="card"><h2>{{ 'Suggested changes' if is_manager else 'Changes waiting for approval' }}</h2>
+  {% if pending %}<div class="tbl-wrap"><table>
+    <thead><tr><th>Person</th><th>Task</th><th>Why</th><th class="num">Points</th>{% if is_manager %}<th></th>{% endif %}</tr></thead>
+    <tbody>{% for e in pending %}<tr><td>{{ e.user_name|raw }}</td><td>{{ e.task_title|raw }}</td><td class="small">{{ e.reason }}</td>
+      {% if is_manager %}
+      <td colspan="2"><form method="post" action="{{ url_for('views.score_decide', pid=project.id, eid=e.id) }}" class="inline" style="display:flex;gap:8px;align-items:center">
+        <input name="points" type="number" min="-50" max="50" value="{{ e.points }}" aria-label="Points" style="width:80px">
+        <button class="btn sm" type="submit" name="action" value="approve">Approve</button>
+        <button class="btn ghost sm" type="submit" name="action" value="dismiss">Dismiss</button></form></td>
+      {% else %}<td class="num">{{ '%+d'|format(e.points) }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">Nothing is waiting.</p>{% endif %}
+</section>
+
+<section class="card" id="deductions"><h2>Salary deductions</h2>
+  {% if is_manager %}
+  <p class="muted">Tempo never decides or applies a deduction. You write the amount, confirm it, and only then the person gets an email with your decision.</p>
+  <form method="post" action="{{ url_for('views.deduction_add', pid=project.id) }}" class="row" style="align-items:end">
+    <div><label for="d-user">Person</label><select id="d-user" name="user_id" required>{% for m in a.members %}<option value="{{ m.user_id }}">{{ m.name }}</option>{% endfor %}</select></div>
+    <div><label for="d-task">Task (optional)</label><select id="d-task" name="task_id"><option value="">No task</option>{% for t in a.tasks %}<option value="{{ t.id }}">{{ t.title }}</option>{% endfor %}</select></div>
+    <div><label for="d-amount">Amount</label><input id="d-amount" name="amount" type="number" min="0.01" step="0.01" required></div>
+    <div><label for="d-cur">Currency</label><input id="d-cur" name="currency" value="EGP" maxlength="8" style="max-width:90px"></div>
+    <div style="flex:2 1 220px"><label for="d-note">Note to the person</label><input id="d-note" name="note" maxlength="300"></div>
+    <div><button class="btn" type="submit">Record and notify</button></div>
+  </form>
+  <p class="hint">Check your company policy and local labour rules before deducting pay. Tempo only keeps the record and sends the notice.</p>
+  {% endif %}
+  {% if deductions %}<div class="tbl-wrap"><table>
+    <thead><tr><th>Date</th><th>Person</th><th>Task</th><th class="num">Amount</th><th>Note</th><th>Status</th>{% if is_manager %}<th></th>{% endif %}</tr></thead>
+    <tbody>{% for d in deductions %}<tr><td class="small">{{ d.created_at|dt }}</td><td>{{ d.user_name|raw }}</td><td class="small">{{ (d.task_title or '-')|raw }}</td>
+      <td class="num">{{ '%g'|format(d.amount) }} {{ d.currency }}</td><td class="small">{{ (d.note or '-')|raw }}</td>
+      <td>{{ 'Confirmed' if d.status == 'confirmed' else 'Cancelled' }}</td>
+      {% if is_manager %}<td>{% if d.status == 'confirmed' %}<form class="inline" method="post" action="{{ url_for('views.deduction_cancel', pid=project.id, did=d.id) }}"><button class="btn danger sm" type="submit">Cancel</button></form>{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+  {% elif not is_manager %}<p class="muted">No deductions recorded.</p>{% endif %}
+</section>
+
+{% if history %}<section class="card"><h2>History</h2><div class="tbl-wrap"><table>
+  <thead><tr><th>Person</th><th>Task</th><th>Why</th><th class="num">Points</th><th>Decision</th></tr></thead>
+  <tbody>{% for e in history %}<tr><td>{{ e.user_name|raw }}</td><td>{{ e.task_title|raw }}</td><td class="small">{{ e.reason }}</td>
+    <td class="num">{{ '%+d'|format(e.points) if e.status == 'approved' else '-' }}</td><td>{{ 'Approved' if e.status == 'approved' else 'Dismissed' }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+@startuml tempo-seq-login
+skinparam shadowing false
+title US-01 Log In — POST /login
+
+actor "Team Member" as M
+participant "login.html" as UI
+participant "auth.login()" as L
+participant "get_db()\n(users table)" as DB
+participant "session" as S
+
+M -> UI : email + password
+UI -> L : POST /login
+L -> L : email = form.email.strip().lower()
+L -> DB : SELECT * FROM users WHERE email = ?
+DB --> L : user row, or None
+
+alt user is None or hash does not match
+  L --> UI : flash("Email or password is incorrect.")
+  UI --> M : login page with the error
+else credentials are valid
+  L -> S : keep the chosen language, then clear()
+  L -> S : session["user_id"] = user.id
+  L --> M : 302 redirect to /projects
+end
+
+note right of L
+  check_password_hash() compares the
+  submitted password with password_hash.
+  The password itself is never stored.
+end note
+@enduml

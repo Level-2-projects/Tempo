@@ -1,0 +1,32 @@
+@startuml tempo-seq-report
+skinparam shadowing false
+title US-12 Generate Project Report — GET /projects/{pid}/report and /report.csv
+
+actor "Project Manager" as PM
+participant "report.html\n/ report.csv" as UI
+participant "views.report()\n/ views.report_csv()" as V
+participant "views.analyze()" as A
+participant "cpm" as CPM
+participant "csv_cell()" as CSV
+
+PM -> UI : open the report, or click Export CSV
+UI -> V : GET /projects/1/report.csv
+
+alt the project has no tasks
+  V -> A : analyze(project)
+  A --> V : empty = True
+  V --> UI : "no tasks yet"
+  UI --> PM : empty-project message, no misleading numbers
+else the project has tasks
+  V -> A : analyze(project)
+  A -> CPM : compute_schedule(durations, deps)
+  CPM --> A : critical path and duration
+  A --> V : analysis dict
+  loop every task
+    V -> CSV : csv_cell(title, assignee, dates, risk)
+    CSV --> V : a safe cell (leading = + - @ neutralised)
+  end
+  V --> UI : text/csv download or printable page
+  UI --> PM : Task, Assignee, Start, Finish, Slack, Risk
+end
+@enduml

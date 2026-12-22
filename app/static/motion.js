@@ -9,6 +9,3 @@ q(".stat b").forEach(b=>{const t=b.textContent,m=t.match(/\d+/);if(!m)return;con
 const st=document.querySelector(".scene .stack"),rs=document.documentElement.style;
 addEventListener("pointermove",v=>{const x=v.clientX/innerWidth-.5,y=v.clientY/innerHeight-.5;rs.setProperty("--mx",x*80+"px");rs.setProperty("--my",y*50+"px");
  if(st){st.style.setProperty("--sx",x*14+"deg");st.style.setProperty("--sy",y*-10+"deg")}})})();
-(()=>{const ac=document.querySelector(".auth-card");if(!ac||matchMedia("(prefers-reduced-motion:reduce)").matches)return;const rs=document.documentElement.style;
-addEventListener("pointermove",v=>{const x=v.clientX/innerWidth-.5,y=v.clientY/innerHeight-.5,r=ac.getBoundingClientRect();rs.setProperty("--px",x);rs.setProperty("--py",y);
-ac.style.setProperty("--ay",x*18+"deg");ac.style.setProperty("--ax",-y*14+"deg");ac.style.setProperty("--gx",(v.clientX-r.left)/r.width*100+"%");ac.style.setProperty("--gy",(v.clientY-r.top)/r.height*100+"%")})})();

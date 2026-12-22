@@ -1,0 +1,210 @@
+@startuml tempo-class-diagram
+skinparam shadowing false
+left to right direction
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "Domain entities (one class per table in app/schema.sql)" {
+class User {
+  +id : int
+  +name : String
+  +email : String
+  +password_hash : String
+}
+
+class Project {
+  +id : int
+  +name : String
+  +description : String
+  +start_date : date
+  +deadline : date
+  +weekend : String
+  +owner_id : int
+}
+
+class Member {
+  +project_id : int
+  +user_id : int
+  +role : String
+  +workload_limit : int
+  +job_title : String
+  +duties : String
+  +backup_user_id : int
+  +can_manage_tasks : bool
+  +can_view_all : bool
+  +can_view_reports : bool
+  +email_notifications : bool
+}
+
+class MemberSkill {
+  +project_id : int
+  +user_id : int
+  +skill : String
+  +level : int
+}
+
+class Task {
+  +id : int
+  +project_id : int
+  +title : String
+  +description : String
+  +duration : int
+  +optimistic : int
+  +pessimistic : int
+  +priority : String
+  +status : String
+  +assignee_id : int
+  +progress : int
+  +actual_duration : int
+  +skill : String
+  +completed_at : date
+  +due_override : date
+}
+
+class TaskCriterion {
+  +task_id : int
+  +criteria : String
+}
+
+class Dependency {
+  +id : int
+  +project_id : int
+  +predecessor_id : int
+  +successor_id : int
+}
+
+class ScoreEvent {
+  +id : int
+  +project_id : int
+  +user_id : int
+  +task_id : int
+  +kind : String
+  +points : int
+  +days_late : int
+  +reason : String
+  +status : String
+}
+
+class Deduction {
+  +id : int
+  +project_id : int
+  +user_id : int
+  +task_id : int
+  +amount : float
+  +currency : String
+  +note : String
+  +status : String
+  +created_by : int
+}
+
+class Review {
+  +id : int
+  +task_id : int
+  +repo_url : String
+  +result : String
+  +estimate : int
+  +claimed : int
+  +state : String
+}
+
+class EmailLog {
+  +id : int
+  +project_id : int
+  +user_id : int
+  +to_email : String
+  +kind : String
+  +subject : String
+  +body : String
+  +status : String
+  +dedupe_key : String
+  +attempts : int
+}
+
+}
+
+package "Analysis services (app/services, no Flask, no SQL)" {
+class "cpm" as cpm <<module>> {
+  +compute_schedule(durations, deps, near_threshold=2) : dict
+  +topological_order(ids, deps) : list
+  +levels(order, deps) : dict
+  +find_path(deps, src, dst) : list
+  +would_create_cycle(deps, predecessor, successor) : list
+}
+
+class "workdays" as workdays <<module>> {
+  +parse_weekend(text) : tuple
+  +next_workday(d, weekend) : date
+  +workday_date(start, index, weekend) : date
+  +workdays_between(start, end, weekend) : int
+}
+
+class "bottleneck" as bottleneck <<module>> {
+  +remaining_work(task) : float
+  +member_loads(tasks) : dict
+  +detect(tasks, limits) : list
+}
+
+class "simulation" as simulation <<module>> {
+  +simulate_delays(durations, deps, delays) : dict
+}
+
+class "montecarlo" as montecarlo <<module>> {
+  +default_range(expected) : tuple
+  +run(tasks, deps, runs=1000, seed=None, deadline_day=None) : dict
+}
+
+class "risk" as risk <<module>> {
+  +score_tasks(tasks, sched, deps, loads, limits) : dict
+  +early_warning(planned, forecast, deadline_day, on_time, slipping_titles) : dict
+}
+
+class "reassign" as reassign <<module>> {
+  +plan(tasks, limits, slack_by_task, names, max_moves=5) : dict
+  +recommend(tasks, limits, slack_by_task, names) : list
+}
+
+class "performance" as performance <<module>> {
+  +build_events(tasks, today, weekend) : list
+  +commitment(approved_points) : int
+  +rank_candidates(task, members, skills, loads, limits, scores, exclude) : list
+}
+
+class "notify" as notify <<module>> {
+  +member_messages(a, today, lang) : list
+  +manager_messages(a, today, lang, pending_events=0) : list
+  +assignment(lang, name, project, title, priority, due, from_name) : tuple
+  +points_change(lang, name, project, title, points, total, kind) : tuple
+}
+
+}
+
+' ---------- Relationships taken from the foreign keys in schema.sql ----------
+User "1" -- "0..*" Project : owns
+Project "1" -- "1..*" Member : has
+User "1" -- "0..*" Member : joins as
+Project "1" -- "0..*" Task : contains
+User "0..1" -- "0..*" Task : assigned to
+Task "1" -- "0..1" TaskCriterion : has
+Task "1" -- "0..*" Dependency : predecessor
+Task "1" -- "0..*" Dependency : successor
+Member "1" -- "0..*" MemberSkill : rates
+Task "1" -- "0..*" ScoreEvent : produces
+Task "1" -- "0..*" Deduction : may cause
+Task "1" -- "0..*" Review : reviewed by
+User "1" -- "0..*" EmailLog : receives
+
+Project ..> cpm : analyzed by
+cpm ..> workdays : calendar dates
+Project ..> bottleneck : checked by
+bottleneck ..> reassign : feeds
+Project ..> simulation : what-if
+Project ..> montecarlo : success chance
+Task ..> risk : scored by
+Task ..> notify : reminders for
+
+note right of Task
+  status in (To Do, In Progress,
+  Blocked, Completed, Cancelled)
+  duration >= 1, progress 0..100
+end note
+@enduml

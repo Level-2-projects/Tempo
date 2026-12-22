@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} - Tempo{% endblock %}
+{% block content %}
+<section class="card empty" style="max-width:520px;margin:60px auto">
+  <h1 style="font-size:44px;margin:0 0 6px">{{ code }}</h1>
+  <p class="muted">{{ message }}</p>
+  <p><a class="btn" href="{{ url_for('views.projects') }}">Go to my projects</a></p>
+</section>
+{% endblock %}

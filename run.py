@@ -4,6 +4,7 @@ Debug mode is OFF by default. For development turn it on with:
     Windows (PowerShell):  $env:TEMPO_DEBUG="1"; python run.py
     Mac / Linux:           TEMPO_DEBUG=1 python run.py
 """
+
 import os
 
 from app import create_app

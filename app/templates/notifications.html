@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Notifications - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Notifications</h1>
+  <p class="muted">Tempo emails each member their progress and warns them before a deadline. You get a daily summary and a warning when the client deadline is at risk.</p></div>
+
+<section class="card"><h2>Email status</h2>
+  <p>{% if smtp_ready %}<span class="badge sc-hi">Ready</span> Emails are sent through {{ smtp_host or 'your mail server' }}.{% else %}<span class="badge sc-lo">Not set up</span> Alerts are prepared and saved below, and go out as soon as email is set up.{% endif %}</p>
+  <div class="row" style="align-items:center">
+    <form method="post" action="{{ url_for('views.notifications_run', pid=project.id) }}"><button class="btn" type="submit">Send alerts now</button></form>
+    <form method="post" action="{{ url_for('views.notifications_test', pid=project.id) }}"><button class="btn ghost" type="submit">Send a test email to me</button></form>
+  </div>
+  <p class="hint">Sent {{ counts.get('sent', 0) }} · Waiting for setup {{ counts.get('not_configured', 0) }} · Failed {{ counts.get('failed', 0) }}. Nothing is ever sent twice.</p>
+  <details style="margin-top:12px"><summary>How to set up email (Gmail)</summary>
+    <ol class="small">
+      <li>On the sender Gmail account turn on 2-Step Verification, then create an App Password.</li>
+      <li>Before running the app, set these in PowerShell (never put them in the code or on GitHub):
+<pre dir="ltr">$env:TEMPO_SMTP_HOST = "smtp.gmail.com"
+$env:TEMPO_SMTP_USER = "your.project@gmail.com"
+$env:TEMPO_SMTP_PASSWORD = "your-16-letter-app-password"
+python run.py</pre></li>
+      <li>To send the daily alerts by themselves, schedule <code>python notify.py</code> once a day (Windows Task Scheduler).</li>
+    </ol></details>
+</section>
+
+<section class="card"><h2>Recent emails</h2>
+  {% if log %}<div class="tbl-wrap"><table>
+    <thead><tr><th>When</th><th>To</th><th>Type</th><th>Subject</th><th>Status</th></tr></thead>
+    <tbody>{% for e in log %}<tr><td class="small">{{ e.created_at|dt }}</td><td class="small">{{ (e.user_name or e.to_email)|raw }}</td><td class="small">{{ {'assignment': 'Assignment', 'daily': 'Daily summary', 'deadline': 'Deadline warning', 'overdue': 'Late task', 'summary': 'Manager summary', 'client_deadline': 'Client deadline', 'points': 'Points', 'deduction': 'Deduction', 'test': 'Test'}.get(e.kind, e.kind) }}</td><td class="small">{{ e.subject }}</td>
+      <td class="small">{{ {'sent': 'Sent', 'pending': 'Waiting', 'failed': 'Failed', 'not_configured': 'Not set up', 'skipped': 'Skipped'}[e.status] }}{% if e.error %}<div class="muted">{{ e.error }}</div>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">No emails yet. Press "Send alerts now" to prepare the first ones.</p>{% endif %}
+</section>
+{% endblock %}

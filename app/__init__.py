@@ -4,10 +4,10 @@ import re
 import secrets
 from urllib.parse import urlparse
 
-from flask import Flask, abort, redirect, request, session, url_for
+from flask import Flask, redirect, render_template, request, session, url_for
 
-from . import auth, db, views
-from .i18n import RAW_CLOSE, RAW_OPEN, translate_html
+from . import auth, db, planner, reviews, views
+from .i18n import RAW_CLOSE, RAW_OPEN, t, translate_html
 
 
 def create_app(test_config=None):
@@ -17,21 +17,27 @@ def create_app(test_config=None):
     if production and not secret:
         raise RuntimeError("Set the TEMPO_SECRET environment variable before running in production.")
     db_path = os.path.join(app.instance_path, "tempo.sqlite")
-    old_db = os.path.join(app.instance_path, "flowguard.sqlite")      # databases made before the rename still open
+    old_db = os.path.join(
+        app.instance_path, "flowguard.sqlite"
+    )  # databases made before the rename still open
     if not os.path.exists(db_path) and os.path.exists(old_db):
         db_path = old_db
     app.config.from_mapping(
         SECRET_KEY=secret or "dev-change-me",
         DATABASE=db_path,
         CSRF_ENABLED=True,
+        MAX_CONTENT_LENGTH=10 * 1024 * 1024,
     )
     if test_config:
         app.config.update(test_config)
     os.makedirs(app.instance_path, exist_ok=True)
 
+    app.jinja_env.globals["tf"] = t  # templates can build a sentence around their own data
     db.init_app(app)
     app.register_blueprint(auth.bp)
     app.register_blueprint(views.bp)
+    app.register_blueprint(reviews.bp)
+    app.register_blueprint(planner.bp)
 
     @app.route("/")
     def index():
@@ -48,7 +54,22 @@ def create_app(test_config=None):
             return
         sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token") or ""
         if not hmac.compare_digest(sent, session.get("_csrf", "")):
-            abort(400, "Your session expired or the form is not valid. Go back, reload the page and try again.")
+            return render_template(
+                "error.html",
+                code=400,
+                message=t(
+                    "Your session expired or the form is not valid. Go back, reload the page and try again."
+                ),
+            ), 400
+
+    @app.errorhandler(403)
+    @app.errorhandler(404)
+    def http_error(err):
+        """A page of our own instead of the browser's English error page."""
+        message = (
+            t("This page does not exist.") if err.code == 404 else t("You do not have access to this page.")
+        )
+        return render_template("error.html", code=err.code, message=message), err.code
 
     @app.context_processor
     def inject_globals():
@@ -72,9 +93,13 @@ def create_app(test_config=None):
     def add_csrf_inputs(resp):
         """Put the hidden token into every POST form so templates stay clean."""
         if resp.mimetype == "text/html" and not resp.direct_passthrough:
-            field = '<input type="hidden" name="csrf_token" value="%s">' % csrf_token()
-            page = re.sub(r'(<form\b[^>]*\bmethod="post"[^>]*>)', lambda m: m.group(1) + field,
-                          resp.get_data(as_text=True), flags=re.I)
+            field = f'<input type="hidden" name="csrf_token" value="{csrf_token()}">'
+            page = re.sub(
+                r'(<form\b[^>]*\bmethod="post"[^>]*>)',
+                lambda m: m.group(1) + field,
+                resp.get_data(as_text=True),
+                flags=re.I,
+            )
             resp.set_data(page)
         return resp
 

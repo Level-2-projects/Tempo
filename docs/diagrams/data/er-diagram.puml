@@ -1,0 +1,158 @@
+@startuml tempo-er-diagram
+skinparam shadowing false
+hide circle
+skinparam linetype ortho
+
+entity "users" as users {
+  * id : INTEGER <<PK>>
+  --
+  name : TEXT
+  email : TEXT <<UK>>
+  password_hash : TEXT
+}
+
+entity "projects" as projects {
+  * id : INTEGER <<PK>>
+  --
+  name : TEXT
+  description : TEXT
+  start_date : TEXT
+  deadline : TEXT
+  weekend : TEXT
+  owner_id : INTEGER <<FK>>
+  created_at : TEXT
+}
+
+entity "members" as members {
+  * project_id : INTEGER <<PK,FK>>
+  * user_id : INTEGER <<PK,FK>>
+  --
+  role : TEXT
+  workload_limit : INTEGER
+  job_title : TEXT
+  duties : TEXT
+  backup_user_id : INTEGER
+  can_manage_tasks : INTEGER
+  can_view_all : INTEGER
+  can_view_reports : INTEGER
+  email_notifications : INTEGER
+}
+
+entity "member_skills" as member_skills {
+  * project_id : INTEGER <<PK,FK>>
+  * user_id : INTEGER <<PK,FK>>
+  * skill : TEXT <<PK>>
+  --
+  level : INTEGER
+}
+
+entity "tasks" as tasks {
+  * id : INTEGER <<PK>>
+  --
+  project_id : INTEGER <<FK>>
+  title : TEXT
+  description : TEXT
+  duration : INTEGER
+  optimistic : INTEGER
+  pessimistic : INTEGER
+  priority : TEXT
+  status : TEXT
+  assignee_id : INTEGER <<FK>>
+  progress : INTEGER
+  actual_duration : INTEGER
+  skill : TEXT
+  completed_at : TEXT
+  due_override : TEXT
+}
+
+entity "task_criteria" as task_criteria {
+  * task_id : INTEGER <<PK,FK>>
+  --
+  criteria : TEXT
+}
+
+entity "dependencies" as dependencies {
+  * id : INTEGER <<PK>>
+  --
+  project_id : INTEGER <<FK>>
+  predecessor_id : INTEGER <<FK>>
+  successor_id : INTEGER <<FK>>
+}
+
+entity "reviews" as reviews {
+  * id : INTEGER <<PK>>
+  --
+  task_id : INTEGER <<FK>>
+  repo_url : TEXT
+  result : TEXT
+  estimate : INTEGER
+  claimed : INTEGER
+  state : TEXT
+  created_at : TEXT
+}
+
+entity "score_events" as score_events {
+  * id : INTEGER <<PK>>
+  --
+  project_id : INTEGER <<FK>>
+  user_id : INTEGER <<FK>>
+  task_id : INTEGER <<FK>>
+  kind : TEXT
+  points : INTEGER
+  days_late : INTEGER
+  reason : TEXT
+  status : TEXT
+  created_at : TEXT
+}
+
+entity "deductions" as deductions {
+  * id : INTEGER <<PK>>
+  --
+  project_id : INTEGER <<FK>>
+  user_id : INTEGER <<FK>>
+  task_id : INTEGER <<FK>>
+  amount : REAL
+  currency : TEXT
+  note : TEXT
+  status : TEXT
+  created_by : INTEGER <<FK>>
+  created_at : TEXT
+}
+
+entity "email_log" as email_log {
+  * id : INTEGER <<PK>>
+  --
+  project_id : INTEGER <<FK>>
+  user_id : INTEGER <<FK>>
+  to_email : TEXT
+  kind : TEXT
+  subject : TEXT
+  body : TEXT
+  status : TEXT
+  error : TEXT
+  attempts : INTEGER
+  dedupe_key : TEXT <<UK>>
+  created_at : TEXT
+  sent_at : TEXT
+}
+
+users ||--o{ projects : owns
+users ||--o{ members : joins
+projects ||--o{ members : has
+projects ||--o{ tasks : contains
+users |o--o{ tasks : "assigned to"
+tasks ||--o| task_criteria : has
+projects ||--o{ dependencies : contains
+tasks ||--o{ dependencies : predecessor
+tasks ||--o{ dependencies : successor
+members ||--o{ member_skills : rates
+tasks ||--o{ reviews : "reviewed by"
+projects ||--o{ score_events : records
+users ||--o{ score_events : earns
+tasks ||--o{ score_events : produces
+projects ||--o{ deductions : records
+users ||--o{ deductions : receives
+tasks |o--o{ deductions : "may cause"
+projects |o--o{ email_log : queues
+users |o--o{ email_log : receives
+@enduml

@@ -1,0 +1,69 @@
+@startuml tempo-use-case
+left to right direction
+skinparam shadowing false
+
+actor "Project Manager" as PM
+actor "Team Member" as TM
+actor "Viewer / Stakeholder" as VW
+
+TM <|-- VW
+
+rectangle "Tempo" {
+  usecase "Log In" as UC01
+  usecase "Verify Credentials" as UC01a
+  usecase "Create Project" as UC02
+  usecase "Manage Tasks\n(Add / Edit / Delete)" as UC03
+  usecase "Assign Tasks" as UC04
+  usecase "Define Dependencies" as UC05
+  usecase "Check for Circular\nDependencies" as UC05a
+  usecase "Analyze Schedule\n(CPM and Critical Path)" as UC06
+  usecase "Detect Workload\nBottlenecks" as UC07
+  usecase "Simulate Task Delay" as UC08
+  usecase "Recommend Task\nReassignment" as UC09
+  usecase "Generate Project Report" as UC10
+  usecase "Export CSV" as UC10a
+  usecase "Update Task Status" as UC11
+  usecase "Manage Team and\nWorkload Limits" as UC12
+  usecase "Switch Language\n(EN / AR)" as UC13
+}
+
+PM -- UC01
+PM -- UC02
+PM -- UC03
+PM -- UC04
+PM -- UC05
+PM -- UC06
+PM -- UC07
+PM -- UC08
+PM -- UC10
+PM -- UC12
+PM -- UC13
+
+TM -- UC01
+TM -- UC06
+TM -- UC11
+TM -- UC13
+
+VW -- UC01
+VW -- UC06
+VW -- UC10
+
+UC01 .> UC01a : <<include>>
+UC05 .> UC05a : <<include>>
+UC06 .> UC05a : <<include>>
+UC08 .> UC06 : <<include>>
+UC10 .> UC06 : <<include>>
+UC09 .> UC07 : <<extend>>
+UC10a .> UC10 : <<extend>>
+
+note bottom of UC09
+  <<extend>>: offered only when
+  Detect Bottlenecks finds someone
+  over their workload limit.
+end note
+
+note bottom of UC10a
+  <<extend>>: only when the manager
+  asks for a file (CSV / print).
+end note
+@enduml

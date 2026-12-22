@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ tf("Plan") }} - {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ tf("Suggest tasks and a deadline") }}</h1><p class="muted">{{ project.name|raw }}</p></div>
+<form method="post" class="card" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}" onsubmit="document.getElementById('wait').hidden=false">
+  <label>{{ tf("Project description") }}</label><textarea name="description" rows="5" required>{{ description }}</textarea>
+  <label>{{ tf("Size") }}</label><select name="size">{% for k, n in [('small','Small'),('medium','Medium'),('large','Large')] %}<option value="{{ k }}" {% if k == size %}selected{% endif %}>{{ tf(n) }}</option>{% endfor %}</select>
+  <button class="btn" name="action" value="suggest">{{ tf("Suggest a plan") }}</button>
+  <p id="wait" class="hint" hidden>{{ tf("Building the plan, this can take up to 30 seconds…") }}</p>
+</form>
+{% if tasks %}
+<form method="post" class="card" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
+  <input type="hidden" name="plan" value="{{ plan_json }}">
+  <p>{{ tf("Source: {source} · {days} working days, and with the safety margin {total}", source=source, days=summary[0], total=summary[1]) }}</p>
+  <div style="overflow-x:auto"><table><thead><tr><th>{{ tf("Add") }}</th><th>{{ tf("Task") }}</th><th>{{ tf("Days") }}</th><th>{{ tf("Assignee") }}</th><th>{{ tf("After") }}</th></tr></thead><tbody>
+  {% for t in tasks %}{% set i = loop.index0 %}<tr>
+    <td><input type="checkbox" name="use{{ i }}" checked></td>
+    <td><input name="title{{ i }}" value="{{ t.title }}"></td>
+    <td><input type="number" min="1" name="days{{ i }}" value="{{ t.days }}"></td>
+    <td><select name="who{{ i }}"><option value="">-</option>{% for m in a.members %}<option value="{{ m.user_id }}" {% if m.user_id == t.who %}selected{% endif %}>{{ m.name|raw }}</option>{% endfor %}</select></td>
+    <td>{% for j in t.after %}{{ j + 1 }} {% endfor %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <label><input type="checkbox" name="set_deadline"> {{ tf("Set this deadline") }}</label>
+  <input type="date" name="deadline" value="{{ summary[2].isoformat() }}">
+  {% if project.deadline %}<p class="muted">{{ tf("Current deadline: {date}", date=project.deadline|d) }}</p>{% endif %}
+  <button class="btn" name="action" value="apply">{{ tf("Add the selected tasks") }}</button>
+</form>
+{% endif %}
+{% endblock %}

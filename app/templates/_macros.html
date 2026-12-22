@@ -24,6 +24,11 @@
       {% for m in members %}<option value="{{ m.user_id }}" {% if task and task.assignee_id == m.user_id %}selected{% endif %}>{{ m.name|raw }}</option>{% endfor %}</select></div>
 </div>
 <div class="row">
+  <div><label for="skill">Skill needed (optional)</label>
+    <input id="skill" name="skill" maxlength="40" list="skill-list" value="{{ task.skill if task else '' }}">
+    <div class="hint">Used to pick the best person when this task runs late.</div></div>
+</div>
+<div class="row">
   <div><label for="progress">Progress (%)</label>
     <input id="progress" name="progress" type="number" min="0" max="100" value="{{ task.progress if task else 0 }}"></div>
   <div><label for="actual_duration">Revised days</label>

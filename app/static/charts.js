@@ -8,6 +8,10 @@ const svgEl = (name, attrs = {}, text) => {
 };
 const kindOf = (t) => (t.critical ? "critical" : t.near ? "near" : "normal");
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+// The labels come from the page (Python), so the chart speaks the language of the page.
+const fill = (s, kv) => s.replace(/\{(\w+)\}/g, (m, k) => (kv[k] ?? m));
+const L = (data) => Object.assign({ deadline: "Deadline", gantt: "Gantt chart", dag: "Dependency graph",
+  bar: "{title}", sub: "Day {from} to {to} · slack {slack}d" }, data.labels || {});
 
 function renderGantt(host, data) {
   const tasks = data.tasks;
@@ -16,8 +20,9 @@ function renderGantt(host, data) {
   const labelW = 200, rowH = 36, top = 34;
   const dayW = Math.max(22, Math.min(46, 820 / total));
   const W = labelW + total * dayW + 24, H = top + tasks.length * rowH + 16;
+  const L10 = L(data);
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img",
-                             "aria-label": "Gantt chart of the project schedule" });
+                             "aria-label": L10.gantt });
   const step = Math.ceil(46 / dayW);
   for (let d = 0; d <= total; d++) {
     const x = labelW + d * dayW;
@@ -35,7 +40,8 @@ function renderGantt(host, data) {
       svg.append(svgEl("rect", { x: x + w + 3, y: y + 8, width: t.slack * dayW - 3, height: 12, rx: 3, class: "g-slack" }));
     }
     const bar = svgEl("rect", { x, y: y + 4, width: Math.max(w, 6), height: 20, rx: 4, class: `g-bar g-${kindOf(t)}` });
-    bar.append(svgEl("title", {}, `${t.title}: day ${t.es + 1} to ${t.ef}, slack ${t.slack}d, ${t.progress}% done`));
+    bar.append(svgEl("title", {}, fill(L10.bar, { title: t.title, from: t.es + 1, to: t.ef,
+                                                  slack: t.slack, progress: t.progress })));
     svg.append(bar);
     if (t.progress > 0) {
       svg.append(svgEl("rect", { x, y: y + 20, width: Math.max(w, 6) * t.progress / 100, height: 4, rx: 2, class: "g-progress" }));
@@ -44,7 +50,7 @@ function renderGantt(host, data) {
   if (data.deadline_day != null) {
     const x = labelW + data.deadline_day * dayW;
     svg.append(svgEl("line", { x1: x, y1: top - 8, x2: x, y2: H - 10, class: "g-deadline" }));
-    svg.append(svgEl("text", { x: x - 5, y: H - 2, class: "g-deadline-label", "text-anchor": "end" }, "Deadline"));
+    svg.append(svgEl("text", { x: x - 5, y: H - 2, class: "g-deadline-label", "text-anchor": "end" }, L10.deadline));
   }
   host.replaceChildren(svg);
 }
@@ -59,8 +65,9 @@ function renderDag(host, data) {
   const nodeW = 188, nodeH = 54, gapX = 64, gapY = 22, pad = 18;
   const W = pad * 2 + nCols * nodeW + (nCols - 1) * gapX;
   const H = pad * 2 + maxRows * nodeH + (maxRows - 1) * gapY;
+  const L10 = L(data);
   const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img",
-                             "aria-label": "Task dependency graph", style: "min-width:720px;height:auto" });
+                             "aria-label": L10.dag, style: "min-width:720px;height:auto" });
   const defs = svgEl("defs");
   for (const [id, cls] of [["arrow", "d-arrow"], ["arrow-crit", "d-arrow-crit"]]) {
     const m = svgEl("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" });
@@ -88,7 +95,8 @@ function renderDag(host, data) {
     const g = svgEl("g", { transform: `translate(${p.x} ${p.y})` });
     g.append(svgEl("rect", { width: nodeW, height: nodeH, rx: 8, class: `d-node d-${kindOf(t)}` }));
     g.append(svgEl("text", { x: 12, y: 22, class: "d-title" }, clip(t.title, 24)));
-    g.append(svgEl("text", { x: 12, y: 40, class: "d-sub" }, `Day ${t.es + 1} to ${t.ef}  ·  slack ${t.slack}d`));
+    g.append(svgEl("text", { x: 12, y: 40, class: "d-sub" },
+                   fill(L10.sub, { from: t.es + 1, to: t.ef, slack: t.slack })));
     g.append(svgEl("title", {}, `${t.title} (${t.assignee})`));
     svg.append(g);
   });

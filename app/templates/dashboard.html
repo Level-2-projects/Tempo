@@ -12,11 +12,11 @@
     <dt>Original plan</dt><dd>{{ a.planned_finish|d }}</dd>
     <dt>Forecast</dt><dd>{{ a.forecast_finish|d }}</dd>
     <dt>Deadline</dt><dd>{{ project.deadline|d if project.deadline else 'Not set' }}</dd>
-    <dt>Likely range</dt><dd>{{ a.mc.p50_date|d }} to {{ a.mc.p90_date|d }}</dd>
+    <dt>Likely range</dt><dd>{{ a.mc.p50_date|drange(a.mc.p90_date) }}</dd>
   </dl>
 </section>
 <div class="stats">
-  <div class="stat"><b>{{ a.tasks|selectattr('status','equalto','Completed')|list|length }} / {{ a.tasks|length }}</b><span>Tasks completed</span></div>
+  <div class="stat"><b><bdi class="ratio">{{ a.tasks|selectattr('status','equalto','Completed')|list|length }} / {{ a.tasks|length }}</bdi></b><span>Tasks completed</span></div>
   <div class="stat"><b>{{ a.critical_path|length }}</b><span>Critical tasks</span></div>
   <div class="stat"><b>{{ a.near_critical|length }}</b><span>Near-critical (slack 1 to 2 days)</span></div>
   <div class="stat"><b>{{ a.bottlenecks|length }}</b><span>Overloaded members</span></div>
@@ -26,7 +26,7 @@
   <section class="card"><h2>Critical path</h2>
     <p class="muted small">A delay on any of these moves the finish date.</p>
     <ul class="crit-list">{% for t in a.critical_path %}
-      <li><span>{{ t.title|raw }}</span><span class="muted">{{ t.start_date.strftime('%d %b') }} to {{ t.finish_date.strftime('%d %b') }} · {{ t.effective }}d</span></li>
+      <li><span>{{ t.title|raw }}</span><span class="muted">{{ t.start_date|drange(t.finish_date) }} · {{ t.effective|days }}</span></li>
     {% endfor %}</ul></section>
   <section class="card"><h2>Workload</h2>
     {% for m in a.members %}{% set load = a.loads.get(m.user_id, 0) %}

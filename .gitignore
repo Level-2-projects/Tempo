@@ -1,6 +1,55 @@
+# Python bytecode
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
+
+# Virtual environments
 .venv/
 venv/
+env/
+ENV/
+
+# The database is built from app/schema.sql + seed.py, never committed
 instance/
+*.sqlite
+*.sqlite3
+*.db
+
+# Secrets and keys: everything here is read from the environment
+.env
+.env.*
+*.key
+*.pem
+secrets.*
+*secret*
+
+# Test, lint and coverage output
 .pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Logs
+*.log
+logs/
+
+# Audit scripts and screenshot output
+audit/
+out/
+screenshots/
+
+# Editors and operating system
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Build artefacts
+build/
+dist/
+*.egg-info/

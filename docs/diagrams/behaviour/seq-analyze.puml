@@ -1,0 +1,46 @@
+@startuml tempo-seq-analyze
+skinparam shadowing false
+title US-08 / US-09 Analyse Schedule — GET /projects/{pid}
+
+actor "Project Manager" as PM
+participant "views.dashboard()" as V
+participant "views.analyze()" as A
+participant "get_db()" as DB
+participant "cpm" as CPM
+participant "workdays" as WD
+participant "bottleneck" as BN
+participant "risk" as RK
+participant "montecarlo" as MC
+participant "reassign" as RA
+participant "dashboard.html" as UI
+
+PM -> V : GET /projects/1
+V -> A : analyze(project)
+A -> DB : tasks, members, dependencies, member_skills, score_events
+DB --> A : rows as dicts
+
+A -> A : drop Cancelled tasks and their links
+A -> CPM : compute_schedule(planned durations, deps)
+CPM --> A : es, ef, ls, lf, slack, critical path
+A -> CPM : compute_schedule(effective durations, deps)
+CPM --> A : forecast duration and critical path
+A -> WD : workday_date(start, es, weekend)
+WD --> A : start_date and finish_date per task
+A -> BN : member_loads(tasks)
+BN --> A : concurrent days per member
+A -> RK : score_tasks(tasks, sched, deps, loads, limits)
+RK --> A : risk score and level per task
+A -> MC : run(tasks, deps, runs=1000, seed=pid, deadline_day)
+MC --> A : p50, p80, p90, on-time chance
+A -> RA : plan(tasks, limits, slack_by_task, names)
+RA --> A : rebalance suggestions
+A --> V : the analysis dict
+V -> UI : render overview page
+UI --> PM : critical path, bottlenecks, forecast, warning
+
+note right of A
+  analyze() is called by every page:
+  it is the single place where the
+  schedule is computed (views.py:90).
+end note
+@enduml

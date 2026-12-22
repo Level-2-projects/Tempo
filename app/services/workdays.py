@@ -1,4 +1,5 @@
 """Turn working-day offsets into real calendar dates, skipping weekends."""
+
 from datetime import timedelta
 
 DAY_INDEX = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
